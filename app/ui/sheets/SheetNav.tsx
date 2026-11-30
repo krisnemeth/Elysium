@@ -14,7 +14,8 @@ const PHONE = '(max-width: 47.99rem)';
 export const TabsEnd = createContext<ReactNode>(null);
 
 // Touches that start on these keep their own sideways gestures (dot ratings, fields, scrolling strips).
-const stepButton = `${iconButtonGlass} size-10! shrink-0 disabled:pointer-events-none disabled:opacity-30`;
+// Concentric with the bar: its radius (rounded-2xl, 16px) less its padding (p-1, 4px).
+const stepButton = `${iconButtonGlass} size-10! rounded-xl! shrink-0 disabled:pointer-events-none disabled:opacity-30`;
 
 /*
   Phones: each section fills the screen under the stuck stepper, down to just
