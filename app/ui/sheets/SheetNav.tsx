@@ -15,16 +15,17 @@ const PHONE = '(max-width: 47.99rem)';
 export const TabsEnd = createContext<ReactNode>(null);
 
 // Touches that start on these keep their own sideways gestures (dot ratings, fields, scrolling strips).
-const stepButton = `${iconButtonGlass} shrink-0 disabled:pointer-events-none disabled:opacity-30`;
+const stepButton = `${iconButtonGlass} size-10! shrink-0 disabled:pointer-events-none disabled:opacity-30`;
 
 /*
   Phones: each section fills the screen under the stuck stepper, down to just
   above the browser's toolbar (the small viewport), so switching never changes
   the page's height and nothing jumps. The stepper sticks at the top bar's
-  foot (max(0.5rem, safe area) + 3.75rem) and is 3.25rem tall with its
-  padding; then the 0.5rem gap and a 1rem margin at the foot.
+  foot (max(0.5rem, safe area) + 3.75rem) and is 4.125rem tall with its
+  padding (a 50px bar: 40px buttons, 4px padding, its border); then the
+  0.5rem gap and a 1rem margin at the foot.
 */
-const SECTION_MIN_HEIGHT = 'calc(100svh - max(0.5rem, env(safe-area-inset-top)) - 8.5rem)';
+const SECTION_MIN_HEIGHT = 'calc(100svh - max(0.5rem, env(safe-area-inset-top)) - 9.375rem)';
 
 const OWN_GESTURES = '[role=slider], input, textarea, select, [data-own-swipe]';
 
@@ -223,7 +224,7 @@ export default function SheetSections({ sections, children, tabsOnPhones = false
         className={`before:pointer-events-none before:absolute before:inset-x-0 before:-top-16 before:-bottom-3 before:-z-10 before:bg-linear-to-b before:from-(--page-bg) before:from-75% before:to-transparent before:opacity-0 before:transition-opacity before:duration-300 data-stuck:before:opacity-100 md:before:hidden sticky top-[calc(max(0.5rem,env(safe-area-inset-top))+3.75rem)] z-30 -mx-4 flex items-center gap-2 px-4 py-2 md:top-4 ${tabsOnPhones ? 'md:hidden' : ''}`} data-own-swipe>
         {/* Phones: the stepper, and the grid of every section under it. */}
         <div ref={stepper} className='relative min-w-0 grow md:hidden'>
-          <div className='flex items-center gap-2'>
+          <div className='flex items-center gap-1 rounded-2xl border border-bone/15 bg-ink/80 p-1 shadow-[0_1rem_2rem_-1rem_rgb(0_0_0/0.8)] backdrop-blur-xl'>
             <button type='button' aria-label='Previous section' disabled={index <= 0} onClick={() => step(-1)} className={stepButton}>
               <MdChevronLeft aria-hidden className='size-5' />
             </button>
@@ -232,7 +233,7 @@ export default function SheetSections({ sections, children, tabsOnPhones = false
               aria-expanded={grid}
               aria-haspopup='true'
               onClick={() => setGrid((g) => !g)}
-              className='flex h-9 min-w-0 grow items-center justify-center gap-2 rounded-xl border border-bone/20 bg-ink/70 px-3 text-sm text-bone backdrop-blur-md transition-colors hover:border-bone/45 focus-visible:outline-2 focus-visible:outline-accent'
+              className='flex h-10 min-w-0 grow items-center justify-center gap-2 rounded-xl px-3 text-sm text-bone transition-colors hover:bg-bone/[0.06] focus-visible:outline-2 focus-visible:outline-accent'
             >
               <span className='truncate font-semibold'>{sections[index]?.label}</span>
               <span className='shrink-0 text-xs text-bone/45 tabular-nums'>
