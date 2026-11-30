@@ -19,8 +19,8 @@ export const buttonGhost = `${button} ${buttonOutline} ${buttonSize}`;
 export const buttonPrimarySmall = `${button} ${buttonGlow} ${buttonSizeSmall}`;
 export const buttonGhostSmall = `${button} ${buttonOutline} ${buttonSizeSmall}`;
 
-// A round glass icon button laid over a picture (the sheet's back and portrait buttons).
-export const iconButtonGlass = `tap relative grid size-9 place-items-center rounded-full border border-bone/20 bg-ink/70 text-bone/85 backdrop-blur-md transition-colors hover:border-bone/45 hover:text-bone ${focusRing}`;
+// A glass icon button laid over a picture or in a bar (the sheet's back and portrait buttons, the section stepper's arrows).
+export const iconButtonGlass = `tap relative grid size-9 place-items-center rounded-xl border border-bone/20 bg-ink/70 text-bone/85 backdrop-blur-md transition-colors hover:border-bone/45 hover:text-bone ${focusRing}`;
 
 export const fieldLabel = 'text-[0.7rem] tracking-[0.2em] text-bone/55 uppercase';
 
