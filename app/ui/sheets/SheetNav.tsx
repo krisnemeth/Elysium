@@ -1,7 +1,6 @@
 'use client';
 
 import { createContext, use, useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
-import { flushSync } from 'react-dom';
 import { MdChevronLeft, MdChevronRight, MdExpandMore } from 'react-icons/md';
 import { haptic } from '@/app/lib/haptics';
 import { iconButtonGlass } from '@/app/ui/kit/styles';
@@ -128,59 +127,24 @@ export default function SheetSections({ sections, children, tabsOnPhones = false
   };
 
   const index = sections.findIndex((s) => s.id === active);
-  /*
-    Phones: the section slides. A swipe drags it with the finger (resisting at
-    the first and last); let go past a fifth of the width, or with a flick,
-    and it slides out while the next one slides in and settles; otherwise it
-    springs back. The arrows and the grid use the same slide.
-  */
-  const sliding = useRef(false);
-  const settle = 'cubic-bezier(0.16, 1, 0.3, 1)';
-  const slide = (by: number, from = 0) => {
+  // Phones: a sideways swipe, the arrows and the grid all switch the section in place, with no slide.
+  const step = (by: number) => {
     const next = sections[index + by];
-    const el = body.current;
-    if (!next || !el || sliding.current) return;
-    if (!phone || matchMedia('(prefers-reduced-motion: reduce)').matches) return show(next.id);
-    sliding.current = true;
-    const dir = Math.sign(by);
-    const w = el.offsetWidth;
-    const out = el.animate(
-      [
-        { transform: `translateX(${from}px)`, opacity: 1 },
-        { transform: `translateX(${-dir * w * 0.7}px)`, opacity: 0 },
-      ],
-      { duration: 150, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
-    );
-    out.onfinish = () => {
-      flushSync(() => show(next.id));
-      out.cancel();
-      const enter = el.animate(
-        [
-          { transform: `translateX(${dir * w * 0.45}px)`, opacity: 0 },
-          { transform: 'translateX(0)', opacity: 1 },
-        ],
-        { duration: 380, easing: settle },
-      );
-      enter.onfinish = enter.oncancel = () => {
-        sliding.current = false;
-      };
-    };
+    if (next) show(next.id);
   };
-  const step = (by: number) => slide(by);
 
   const drag = useRef<{ x: number; y: number; axis: 'x' | 'y' | null; dx: number; lastX: number; lastT: number; v: number } | null>(null);
   const onTouchStart = (e: TouchEvent) => {
     const t = e.target as Element;
     const touch = e.touches[0];
     drag.current =
-      phone && !sliding.current && e.touches.length === 1 && !t.closest(OWN_GESTURES)
+      phone && e.touches.length === 1 && !t.closest(OWN_GESTURES)
         ? { x: touch.clientX, y: touch.clientY, axis: null, dx: 0, lastX: touch.clientX, lastT: e.timeStamp, v: 0 }
         : null;
   };
   const onTouchMove = (e: TouchEvent) => {
     const d = drag.current;
-    const el = body.current;
-    if (!d || !el) return;
+    if (!d) return;
     const touch = e.touches[0];
     const dx = touch.clientX - d.x;
     const dy = touch.clientY - d.y;
@@ -196,22 +160,19 @@ export default function SheetSections({ sections, children, tabsOnPhones = false
     if (dt > 0) d.v = (touch.clientX - d.lastX) / dt;
     d.lastX = touch.clientX;
     d.lastT = e.timeStamp;
-    d.dx = sections[index + (dx < 0 ? 1 : -1)] ? dx : dx * 0.3;
-    el.style.transform = `translateX(${d.dx}px)`;
+    d.dx = dx;
   };
+  // A swipe past a fifth of the width, or a flick, moves one section.
   const onTouchEnd = () => {
     const d = drag.current;
-    const el = body.current;
     drag.current = null;
+    const el = body.current;
     if (!d || d.axis !== 'x' || !el) return;
-    el.style.transform = '';
     const by = d.dx < 0 ? 1 : -1;
     const flick = Math.abs(d.v) > 0.35 && Math.abs(d.dx) > 24 && Math.sign(d.v) === Math.sign(d.dx);
     if (sections[index + by] && (Math.abs(d.dx) > el.offsetWidth * 0.2 || flick)) {
       haptic('select');
-      slide(by, d.dx);
-    } else {
-      el.animate([{ transform: `translateX(${d.dx}px)` }, { transform: 'translateX(0)' }], { duration: 320, easing: settle });
+      step(by);
     }
   };
 
@@ -254,7 +215,7 @@ export default function SheetSections({ sections, children, tabsOnPhones = false
                     aria-current={active === id ? 'page' : undefined}
                     onClick={() => {
                       setGrid(false);
-                      slide(sections.findIndex((x) => x.id === id) - index);
+                      show(id);
                     }}
                     className={`flex h-11 w-full items-center justify-center rounded-lg border px-1.5 text-center text-xs leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
                       active === id ? 'border-accent/60 bg-accent text-on-accent' : 'border-bone/10 text-bone/75 hover:border-bone/30 hover:text-bone'
@@ -294,8 +255,8 @@ export default function SheetSections({ sections, children, tabsOnPhones = false
       </nav>
       {/* Phones: only the active section. */}
       <style>{`@media ${PHONE} { [data-sheet-sections] [data-section]:not([data-section='${chosen}']) { display: none; } [data-sheet-sections] [data-section] { min-height: ${SECTION_MIN_HEIGHT}; } }`}</style>
-      {/* Phones: clipped sideways at the screen's edges, so a section sliding out never widens the page; vertical panning stays the browser's, sideways is ours. */}
-      <div className='max-md:-mx-4 max-md:overflow-x-clip max-md:px-4'>
+      {/* Phones: vertical panning stays the browser's; sideways swipes are ours. */}
+      <div>
         <div
           ref={body}
           data-sheet-sections
