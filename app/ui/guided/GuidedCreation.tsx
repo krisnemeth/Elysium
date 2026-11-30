@@ -146,7 +146,6 @@ export default function GuidedCreation({ game }: { game: Game }) {
   const [portrait, setPortraitBlob] = useState<{ blob: Blob; url: string } | null>(null);
   const [portraitError, setPortraitError] = useState('');
   const source = usePortraitSource({
-    game,
     onReady: (blob) => {
       if (portrait) URL.revokeObjectURL(portrait.url);
       setPortraitError('');

@@ -17,7 +17,7 @@ export default async function AppShell({ game, children }: { game: Game; childre
     <div data-game={game} data-frames={preferences.simpleFrames ? 'simple' : undefined} className='relative isolate min-h-svh bg-ink text-bone transition-colors duration-500'>
       <Ambience game={game} />
       <SideNav game={game} />
-      <main id='main' className='relative px-4 pt-[calc(6rem+env(safe-area-inset-top))] pb-16 md:pr-8 desk:pt-10 desk:pl-72'>
+      <main id='main' className='relative px-4 pt-[calc(5rem+env(safe-area-inset-top))] pb-16 md:pr-8 desk:pt-10 desk:pl-72'>
         <div className='mx-auto max-w-6xl'>
           <PreferencesProvider value={preferences}>{children}</PreferencesProvider>
         </div>

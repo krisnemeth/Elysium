@@ -17,6 +17,8 @@ import {
   isUploadedPortrait,
   portraitPath,
 } from '@/app/lib/portraits';
+import { backdropOf } from '@/app/lib/backdrops';
+import { PORTRAIT_LIBRARY } from '@/app/lib/portrait-library';
 
 export type SaveResult = { ok: true; id: string; savedAt: string } | { ok: false; error: string };
 
@@ -138,6 +140,33 @@ export async function setPortrait(id: string, game: Game, formData: FormData): P
   if (isUploadedPortrait(character.portrait)) await supabase.storage.from(PORTRAIT_BUCKET).remove([portraitPath(character.portrait)]);
   refresh(game);
   return { ok: true, src };
+}
+
+// One of Elysium's own cut-out figures from the library, used as it is (no upload), so it can stand in a setting.
+export async function choosePortrait(id: string, game: Game, src: string): Promise<PortraitResult> {
+  if (!PORTRAIT_LIBRARY.some((p) => p.src === src)) return { ok: false, error: 'That portrait isn’t in the library.' };
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!claims?.claims) return { ok: false, error: 'You’re signed out. Log in again to change it.' };
+  const { data: character } = await supabase.from('characters').select('id, portrait').eq('id', id).eq('user_id', claims.claims.sub).maybeSingle();
+  if (!character) return { ok: false, error: 'This character no longer exists, or isn’t yours.' };
+  const { error } = await supabase.from('characters').update({ portrait: src }).eq('id', id);
+  if (error) return { ok: false, error: 'Couldn’t save the portrait. Try again.' };
+  if (isUploadedPortrait(character.portrait)) await supabase.storage.from(PORTRAIT_BUCKET).remove([portraitPath(character.portrait)]);
+  refresh(game);
+  return { ok: true, src };
+}
+
+// The setting behind a character's portrait; null for none.
+export async function setBackdrop(id: string, game: Game, key: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (key !== null && !backdropOf(key)) return { ok: false, error: 'That setting doesn’t exist.' };
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!claims?.claims) return { ok: false, error: 'You’re signed out. Log in again to change it.' };
+  const { data, error } = await supabase.from('characters').update({ backdrop: key }).eq('id', id).eq('user_id', claims.claims.sub).select('id');
+  if (error || !data?.length) return { ok: false, error: 'Couldn’t save the setting. Try again.' };
+  refresh(game);
+  return { ok: true };
 }
 
 // Back to the starter's original art, or the game's default figure.

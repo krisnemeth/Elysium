@@ -1,8 +1,15 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Development only: lets phones on the same Wi-Fi use the dev server at the Mac's address (testing on real devices, plans/mobile-testing.md).
+  allowedDevOrigins: ['192.168.*.*', '10.*.*.*'],
   // Portrait uploads are capped at 2 MB, plus room for the form encoding.
   experimental: {
     serverActions: { bodySizeLimit: '2.2mb' },
+  },
+  // Elysium's generated figures live in the public Supabase Storage bucket "figures" (app/lib/portrait-figures.ts).
+  async rewrites() {
+    const supabase = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
+    return supabase ? [{ source: '/figures/:file', destination: `${supabase}/storage/v1/object/public/figures/:file` }] : [];
   },
   // The old Vampire-only dashboard moved into the cross-game vault.
   async redirects() {

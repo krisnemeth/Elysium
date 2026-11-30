@@ -84,7 +84,7 @@ export default function ThemePicker({ game }: { game: Game }) {
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className='group flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-bone/60 transition-colors duration-300 hover:bg-bone/[0.04] hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+        className='group flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm text-bone/60 desk:py-3 transition-colors duration-300 hover:bg-bone/[0.04] hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
       >
         <MdOutlinePalette aria-hidden className='size-5 transition-[scale] duration-300 ease-(--ease-spring) group-hover:scale-110' />
         <span className='grow text-left'>Themes</span>

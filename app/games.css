@@ -216,6 +216,39 @@
     var(--frame-bottom) bottom left / var(--frame-bottom-tile) repeat-x;
 }
 
+/*
+  The top bar on phones (TopBar.tsx, .frame-bar): each theme's own frame,
+  slimmed to fit a 56px bar, and kept inside its box so every game's bar is
+  the same size. The rendered rims are drawn at half width; their outer
+  edge is transparent where the material is round, so the panel's glass
+  stops inside the border rather than showing past the pipe or bark.
+  Masquerade's ornamented corners and outer rule move onto the edge.
+*/
+:root[data-theme='dark'] [data-game='werewolf'] .frame.frame-bar,
+:root:not([data-theme]) [data-game='werewolf'] .frame.frame-bar,
+:root[data-theme='light'] [data-game='werewolf'] .frame.frame-bar,
+:root[data-theme='dark'] [data-game='hunter'] .frame.frame-bar,
+:root:not([data-theme]) [data-game='hunter'] .frame.frame-bar {
+  border-width: 8px;
+  border-image: var(--frame-rim) 32 / 8px round;
+  background-clip: padding-box;
+  /* The glass's blur would fill the whole box, past a rim's rounded corners. */
+  backdrop-filter: none;
+  background-color: color-mix(in oklab, var(--ink) 94%, transparent);
+  box-shadow: inset 0 0 0.75rem rgb(0 0 0 / 0.6);
+  padding-inline: 0.5rem;
+}
+:root[data-theme='dark'] [data-game='vampire'] .frame.frame-bar,
+:root:not([data-theme]) [data-game='vampire'] .frame.frame-bar {
+  outline-offset: -5px;
+}
+:root[data-theme='dark'] [data-game='vampire'] .frame.frame-bar::before,
+:root:not([data-theme]) [data-game='vampire'] .frame.frame-bar::before {
+  inset: 0;
+  mask-size: 24px;
+  -webkit-mask-size: 24px;
+}
+
 /* Hunter, The city: flyers taped up on a wall at night. A dark board, wet
    at the edges, lit along its top by the streetlamp; the tape and the torn
    corners (below) do the rest. */

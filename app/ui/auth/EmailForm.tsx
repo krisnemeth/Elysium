@@ -8,7 +8,7 @@ import { haptic } from '@/app/lib/haptics';
 import { buttonPrimary } from '@/app/ui/kit/styles';
 
 const input =
-  'w-full rounded-xl border border-bone/15 bg-bone/[0.04] px-4 py-3 text-bone placeholder:text-bone/30 transition-[border-color,box-shadow] duration-300 hover:border-bone/30 focus:border-accent focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_25%,transparent)] focus:outline-none';
+  'w-full rounded-xl border border-bone/15 bg-bone/[0.04] px-4 py-2.5 text-bone md:py-3 placeholder:text-bone/30 transition-[border-color,box-shadow] duration-300 hover:border-bone/30 focus:border-accent focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_25%,transparent)] focus:outline-none';
 const label = 'mb-1.5 block text-[0.7rem] tracking-[0.2em] text-bone/55 uppercase';
 
 export default function EmailForm({ mode, next }: { mode: 'login' | 'signup'; next?: string }) {
@@ -20,7 +20,7 @@ export default function EmailForm({ mode, next }: { mode: 'login' | 'signup'; ne
   }, [state]);
 
   return (
-    <form action={action} className='flex flex-col gap-4'>
+    <form action={action} className='flex grow flex-col gap-3 md:grow-0 md:gap-4'>
       {next && <input type='hidden' name='next' value={next} />}
       {mode === 'signup' && (
         <div>
@@ -59,11 +59,12 @@ export default function EmailForm({ mode, next }: { mode: 'login' | 'signup'; ne
         </div>
       </div>
 
-      <p aria-live='polite' className='min-h-5 text-sm text-accent'>{state.error}</p>
+      {/* On phones this grows, keeping the button and link at the card's foot, under the thumb. */}
+      <p aria-live='polite' className='min-h-5 grow text-sm text-accent md:grow-0'>{state.error}</p>
 
       <button
         disabled={pending}
-        className={`${buttonPrimary} py-3.5`}
+        className={`${buttonPrimary} py-3 md:py-3.5`}
       >
         {pending ? 'One moment…' : mode === 'login' ? 'Log in' : 'Create account'}
       </button>

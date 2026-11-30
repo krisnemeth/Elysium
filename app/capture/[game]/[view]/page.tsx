@@ -18,6 +18,10 @@ import { CHARACTERS } from '@/app/lib/sample-characters';
 import { GAMES, isGame } from '@/app/lib/games';
 import CaptureMode from './CaptureMode';
 import CharacterSheetView from '@/app/ui/characters/CharacterSheetView';
+import { GiD10 } from 'react-icons/gi';
+import { MdEdit } from 'react-icons/md';
+import DeleteCharacter from '@/app/ui/characters/DeleteCharacter';
+import { buttonGhost, buttonPrimary } from '@/app/ui/kit/styles';
 import PlaySheet from '@/app/ui/play/PlaySheet';
 import LoresheetEditor from '@/app/ui/loresheets/LoresheetEditor';
 import { VAMPIRES } from '@/app/lib/starters/vampire';
@@ -25,10 +29,23 @@ import { WEREWOLVES } from '@/app/lib/starters/werewolf';
 import { HUNTERS } from '@/app/lib/starters/hunter';
 import type { CharacterRecord } from '@/app/lib/data/characters';
 
+// The owner's buttons, as stand-ins (nothing happens), so ?edit=1 shows the sheet's hero as its owner sees it.
+const sampleActions = (
+  <>
+    <button type='button' className={buttonPrimary}>
+      <MdEdit aria-hidden className='size-4' /> Edit
+    </button>
+    <button type='button' className={buttonGhost}>
+      <GiD10 aria-hidden className='size-4' /> Play
+    </button>
+    <DeleteCharacter id='sample' game='vampire' name='this sample' />
+  </>
+);
+
 // A starter as if it were saved, for the sheet and play views.
-function sampleRecord(game: 'vampire' | 'werewolf' | 'hunter'): CharacterRecord {
+function sampleRecord(game: 'vampire' | 'werewolf' | 'hunter', backdrop: string | null = null): CharacterRecord {
   const s = { vampire: VAMPIRES, werewolf: WEREWOLVES, hunter: HUNTERS }[game][0];
-  return { id: 'sample', user_id: 'sample', game, name: s.name, faction: s.faction, portrait: s.portrait, summary: s.summary, status: 'finished', sheet: s.sheet, starter_key: s.key, created_at: '', updated_at: '' };
+  return { id: 'sample', user_id: 'sample', game, name: s.name, faction: s.faction, portrait: s.portrait, backdrop, summary: s.summary, status: 'finished', sheet: s.sheet, starter_key: s.key, created_at: '', updated_at: '' };
 }
 
 export const metadata: Metadata = { title: 'Capture', robots: { index: false } };
@@ -38,7 +55,8 @@ export const metadata: Metadata = { title: 'Capture', robots: { index: false } }
   classic creation, the chronicle table's dice column, the scene alone) in the dashboard
   shell, with the sample characters and no account, for recording the
   landing page's clips (scripts in the session scratchpad; the clips live in
-  public/landing/). ?mode=light shows a game's second scene. Saving is off:
+  public/landing/). ?mode=light shows a game's second scene; the sheet takes
+  ?backdrop=<setting> and ?edit=1 (the portrait's controls; saving fails, no account). Saving is off:
   the editors' save status is hidden, as nothing here is signed in.
 */
 const VIEWS = ['overview', 'dice', 'guided', 'classic', 'roller', 'scene', 'sheet', 'play', 'lore'] as const;
@@ -46,7 +64,7 @@ const VIEWS = ['overview', 'dice', 'guided', 'classic', 'roller', 'scene', 'shee
 export default async function Capture({ params, searchParams }: PageProps<'/capture/[game]/[view]'>) {
   if (process.env.NODE_ENV === 'production') notFound();
   const { game, view } = await params;
-  const { mode } = await searchParams;
+  const { mode, backdrop, edit } = await searchParams;
   if (!isGame(game) || !VIEWS.includes(view as (typeof VIEWS)[number])) notFound();
   const characters = CHARACTERS.filter((c) => c.game === game);
 
@@ -78,7 +96,7 @@ export default async function Capture({ params, searchParams }: PageProps<'/capt
   else if (view === 'dice')
     body = <DicePage game={game} />;
   else if (view === 'guided') body = <GuidedLoader game={game} />;
-  else if (view === 'sheet') body = <CharacterSheetView record={sampleRecord(game)} back={{ href: '#', label: `All ${GAMES[game].noun.many}` }} />;
+  else if (view === 'sheet') body = <CharacterSheetView record={sampleRecord(game, typeof backdrop === 'string' ? backdrop : null)} editablePortrait={edit === '1'} back={{ href: '#', label: `All ${GAMES[game].noun.many}` }} actions={edit === '1' ? sampleActions : undefined} />;
   else if (view === 'lore')
     body = (
       <LoresheetEditor

@@ -90,11 +90,13 @@ for (let [name, path] of Object.entries(PAGES)) {
     };
   }, MIN);
   // Pages split into sections on phones (sheets, play mode): measure every section.
-  const tabs = page.locator('nav[aria-label="Sheet sections"] a:visible');
-  const count = await tabs.count();
+  // Phones step through them with the stepper's Next button; its label ends in "<n>/<count>".
+  const next = page.locator('nav[aria-label="Sheet sections"] button[aria-label="Next section"]');
+  const position = (await next.count()) ? await page.locator('nav[aria-label="Sheet sections"] button[aria-expanded]').first().textContent() : '';
+  const count = Number(position?.match(/\/(\d+)/)?.[1] ?? 0);
   const report = await measure();
   for (let i = 1; i < count; i++) {
-    await tabs.nth(i).evaluate((a) => (a as HTMLElement).click());
+    await next.evaluate((b) => (b as HTMLElement).click());
     await page.waitForTimeout(400);
     const more = await measure();
     report.height = Math.max(report.height, more.height);

@@ -3,13 +3,14 @@
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition, type DragEvent } from 'react';
-import { MdAddPhotoAlternate, MdDeleteOutline, MdPhotoLibrary } from 'react-icons/md';
+import { MdAddPhotoAlternate, MdDeleteOutline, MdImage, MdLandscape, MdPhotoLibrary } from 'react-icons/md';
 import clsx from 'clsx';
 import type { Game } from '@/app/lib/games';
-import { removePortrait, setPortrait } from '@/app/lib/actions/characters';
+import { choosePortrait, removePortrait, setPortrait } from '@/app/lib/actions/characters';
 import { isUploadedPortrait } from '@/app/lib/portraits';
-import { buttonGhost } from '@/app/ui/kit/styles';
+import { buttonGhost, iconButtonGlass } from '@/app/ui/kit/styles';
 import { usePortraitSource } from './portrait-source';
+import MenuButton, { type MenuItem } from '@/app/ui/kit/MenuButton';
 
 export default function PortraitPicker({
   id,
@@ -18,6 +19,8 @@ export default function PortraitPicker({
   name,
   src: initialSrc,
   variant = 'panel',
+  setting,
+  held = false,
 }: {
   // Null for a character that hasn't been saved yet: `ensureId` saves it first.
   id: string | null;
@@ -27,6 +30,9 @@ export default function PortraitPicker({
   src: string;
   // `panel` shows its own thumbnail; `overlay` sits on a portrait the page already shows.
   variant?: 'panel' | 'overlay';
+  // The sheet's banner: a Setting item for its menu (cut-outs only), and whether the setting chooser is open.
+  setting?: { label: string; onOpen: () => void };
+  held?: boolean;
 }) {
   const router = useRouter();
   const [src, setSrc] = useState(initialSrc);
@@ -49,7 +55,19 @@ export default function PortraitPicker({
       router.refresh();
     });
   };
-  const source = usePortraitSource({ game, onReady: save, onError: setMessage });
+  const pickFigure = (figure: string) => {
+    setMessage('Saving…');
+    startTransition(async () => {
+      const target = id ?? (await ensureId?.()) ?? null;
+      if (!target) return setMessage('Couldn’t save the character yet. Try again in a moment.');
+      const result = await choosePortrait(target, game, figure);
+      if (!result.ok) return setMessage(result.error);
+      setSrc(result.src);
+      setMessage('Portrait updated.');
+      router.refresh();
+    });
+  };
+  const source = usePortraitSource({ onReady: save, onError: setMessage, onCutout: pickFigure });
 
   const remove = () =>
     startTransition(async () => {
@@ -96,7 +114,7 @@ export default function PortraitPicker({
   if (variant === 'overlay') {
     return (
       <div
-        className={clsx('group absolute inset-0 flex flex-col justify-end gap-2 p-4 transition-colors', dragging && 'bg-accent/20 ring-2 ring-accent ring-inset')}
+        className={clsx('group absolute inset-0 transition-colors', dragging && 'bg-accent/20 ring-2 ring-accent ring-inset')}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -105,11 +123,17 @@ export default function PortraitPicker({
         onDrop={onDrop}
       >
         {fileInput}
-        {/* On devices with a mouse, the controls appear on hover or keyboard focus. */}
-        <div className={clsx('transition-opacity duration-300 group-hover:opacity-100 focus-within:opacity-100', !message && !dragging && 'pointer-fine:opacity-0')}>
-          {buttons}
-        </div>
-        {message && status}
+        {message && <div className='absolute inset-x-4 bottom-3 max-md:bottom-22'>{status}</div>}
+        <PortraitMenu
+          held={held || !!message || dragging}
+          pending={pending}
+          items={[
+            { label: custom ? 'Upload another' : 'Upload', icon: <MdAddPhotoAlternate aria-hidden className='size-4' />, onSelect: source.openFile },
+            { label: 'Choose from library', icon: <MdPhotoLibrary aria-hidden className='size-4' />, onSelect: source.openLibrary },
+            ...(setting ? [{ label: setting.label, icon: <MdLandscape aria-hidden className='size-4' />, onSelect: setting.onOpen }] : []),
+            ...(custom ? [{ label: 'Remove', icon: <MdDeleteOutline aria-hidden className='size-4' />, onSelect: remove }] : []),
+          ]}
+        />
       </div>
     );
   }
@@ -140,5 +164,26 @@ export default function PortraitPicker({
         {status}
       </div>
     </div>
+  );
+}
+
+/*
+  The banner's portrait controls, folded into one small button in its top
+  right corner (the back button mirrors it on the left on phones). With a
+  mouse it shows on hover or focus (and stays while something is in hand);
+  on touch it's always there.
+*/
+function PortraitMenu({ items, pending, held }: { items: MenuItem[]; pending: boolean; held: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <MenuButton
+      label='Portrait options'
+      icon={<MdImage aria-hidden className='size-4' />}
+      items={items}
+      disabled={pending}
+      onOpenChange={setOpen}
+      buttonClassName={iconButtonGlass}
+      className={clsx('absolute! top-3 right-3 z-20 transition-opacity duration-300 group-hover:opacity-100 focus-within:opacity-100', !open && !held && 'pointer-fine:opacity-0')}
+    />
   );
 }

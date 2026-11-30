@@ -19,6 +19,9 @@ export const buttonGhost = `${button} ${buttonOutline} ${buttonSize}`;
 export const buttonPrimarySmall = `${button} ${buttonGlow} ${buttonSizeSmall}`;
 export const buttonGhostSmall = `${button} ${buttonOutline} ${buttonSizeSmall}`;
 
+// A round glass icon button laid over a picture (the sheet's back and portrait buttons).
+export const iconButtonGlass = `tap relative grid size-9 place-items-center rounded-full border border-bone/20 bg-ink/70 text-bone/85 backdrop-blur-md transition-colors hover:border-bone/45 hover:text-bone ${focusRing}`;
+
 export const fieldLabel = 'text-[0.7rem] tracking-[0.2em] text-bone/55 uppercase';
 
 export const fieldInput = `w-full rounded-none border-0 border-b border-bone/20 bg-transparent px-0 py-2 text-bone placeholder:text-bone/25 transition-colors duration-300 hover:border-bone/40 focus:border-accent focus:outline-none focus:ring-0`;

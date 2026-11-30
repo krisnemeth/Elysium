@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { MdChevronLeft, MdChevronRight } from 'react-icons/md';
 import { GAMES } from '@/app/lib/games';
 import { COVERS } from './covers';
+import { haptic as appHaptic } from '@/app/lib/haptics';
 
 /*
   The rail that turns the cover's ring of characters, under the game logos
@@ -21,23 +22,13 @@ export type RailProps = {
 };
 
 /*
-  A haptic tick. Web pages can't reach a Mac's trackpad (Force Touch
-  haptics aren't exposed to the web by any browser), so this covers what
-  can be reached: phones with the Vibration API (Android), and iPhones on
-  iOS 18+, where flipping a native switch input gives a tick.
+  A haptic tick for a turn. Web pages can't reach a Mac's trackpad (Force
+  Touch haptics aren't exposed to the web by any browser). Android buzzes from
+  here; iPhones tick only under the finger, which the app's listener handles
+  for the logos and the rail's buttons (app/lib/haptics.ts), so a swipe can't.
 */
 export function haptic() {
-  if (typeof navigator === 'undefined') return;
-  if ('vibrate' in navigator && navigator.vibrate(8)) return;
-  const label = document.createElement('label');
-  const input = document.createElement('input');
-  input.type = 'checkbox';
-  input.setAttribute('switch', '');
-  label.append(input);
-  label.style.cssText = 'position:fixed;opacity:0;pointer-events:none;width:0;height:0;overflow:hidden';
-  document.body.append(label);
-  label.click();
-  label.remove();
+  appHaptic('select');
 }
 
 const arrowBtn = 'relative grid size-7 place-items-center rounded-md text-bone/55 transition-colors hover:text-bone focus-visible:outline-2 focus-visible:outline-bone';

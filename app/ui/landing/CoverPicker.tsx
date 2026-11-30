@@ -2,6 +2,7 @@
 
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -30,7 +31,7 @@ import { TRIBES, glyphUrl } from '@/app/lib/factions';
 import { Fireflies, Searchlights, VeiledMoon } from '@/app/ui/game/SceneBits';
 import { ART_RATIO, COVERS, MARKS, pageColor, type MarkKey, rememberCover } from './covers';
 import Rail, { haptic } from './Rail';
-import type { ArtBox } from './Atmosphere';
+import type { ArtBox, WeatherMix } from './Atmosphere';
 import { setScene } from './scene';
 
 // WebGL weather, in the browser only (Atmosphere.tsx).
@@ -148,7 +149,7 @@ const TAG_FONT: Record<Game, string> = {
   hunter: 'font-[family-name:var(--font-special-elite)] text-[0.82em]',
 };
 
-function Tagline({ game, className }: { game: Game; className: string }) {
+function Tagline({ game, to, className }: { game: Game; to: Game | null; className: string }) {
   return (
     // One cell for the three faces, on a shared baseline (their sizes differ).
     <p className={clsx('grid items-baseline text-bone drop-shadow-[0_1px_8px_#000]', className)}>
@@ -156,7 +157,12 @@ function Tagline({ game, className }: { game: Game; className: string }) {
         <span
           key={g}
           aria-hidden={g === game ? undefined : true}
-          className={clsx('transition-opacity [grid-area:1/1] [transition-duration:var(--pick-dur)]', TAG_FONT[g], g === game ? 'opacity-100' : 'opacity-0')}
+          className={clsx(
+            'transition-opacity [grid-area:1/1] [transition-duration:var(--pick-dur)]',
+            TAG_FONT[g],
+            // While dragging to another game, the two faces blend with the finger.
+            to && to !== game ? (g === game ? 'lc-fade-from' : g === to ? 'lc-fade-to' : 'opacity-0') : g === game ? 'opacity-100' : 'opacity-0',
+          )}
         >
           {TAGLINE}
         </span>
@@ -169,7 +175,7 @@ function Tagline({ game, className }: { game: Game; className: string }) {
 // app's scenes): the forest's moon behind cloud and its fireflies, the
 // searchlights over Masquerade's city. Fades with the scene; .ambience
 // stops it under reduced motion.
-function SceneExtras({ id, on }: { id: string; on: boolean }) {
+function SceneExtras({ id, fade }: { id: string; fade: string }) {
   const bits =
     id === 'forest' ? (
       <>
@@ -181,7 +187,7 @@ function SceneExtras({ id, on }: { id: string; on: boolean }) {
       <Searchlights className='brightness-[1.8]' />
     ) : null;
   if (!bits) return null;
-  return <div className={clsx('ambience absolute inset-0 transition-opacity [transition-duration:var(--pick-dur)]', on ? 'opacity-100' : 'opacity-0')}>{bits}</div>;
+  return <div className={clsx('ambience absolute inset-0 transition-opacity [transition-duration:var(--pick-dur)]', fade)}>{bits}</div>;
 }
 
 export default function CoverPicker({ initial }: { initial: number }) {
@@ -256,33 +262,144 @@ export default function CoverPicker({ initial }: { initial: number }) {
     return () => ro.disconnect();
   }, []);
 
-  // Touch: a sideways swipe across the stage turns the ring, as choosing
-  // the logo on that side would (swiping left brings in the one on the
-  // right). Vertical moves are left to the page (touch-action: pan-y).
-  const swipe = useRef<{ x: number; y: number } | null>(null);
-  function swipeStart(e: React.PointerEvent) {
-    swipe.current = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY };
+  // Touch: a sideways drag across the stage turns the ring, as choosing the
+  // logo on that side would (dragging left brings in the one on the right).
+  // The layers follow the finger (.lc-drag-*, landing.css; the progress is
+  // written straight onto the stage, so a move doesn't re-render); letting
+  // go past a third of the way, or with a flick, finishes the turn, else it
+  // springs back. Vertical moves are left to the page (touch-action: pan-y).
+  // Under reduced motion the layers stay put and a long enough swipe turns.
+  const gesture = useRef<{ id: number; x: number; y: number; on: boolean; p: number; lx: number; lt: number; v: number; slop: number } | null>(null);
+  const [drag, setDrag] = useState<{ to: number } | null>(null);
+  const dragTo = useRef<number | null>(null);
+  // The weather's blend, read by its canvases every frame (Atmosphere.tsx).
+  const mix = useRef<WeatherMix>({ to: null, a: 0 });
+  const settling = useRef(false);
+  const dragged = useRef(false);
+  // The last turn came from a drag: it has already moved, so it doesn't play the turn's animation.
+  const [glided, setGlided] = useState(false);
+
+  // One place moves everything with the drag: the layers and logos through
+  // the stage's variables (each logo gets its own distance from the middle,
+  // --ld, as CSS has no abs() everywhere), the weather through `mix`.
+  function dragVars(p: number, sign: number) {
+    const el = stage.current;
+    if (!el) return;
+    el.style.setProperty('--drag-p', String(p));
+    el.style.setProperty('--drag-a', String(Math.abs(p)));
+    el.style.setProperty('--drag-s', String(sign));
+    mix.current.a = Math.abs(p);
+    for (const logo of el.querySelectorAll<HTMLElement>('.lc-pick-logo')) {
+      logo.style.setProperty('--ld', String(Math.abs(Number(logo.dataset.slot) + p)));
+    }
   }
-  function swipeEnd(e: React.PointerEvent) {
-    const from = swipe.current;
-    swipe.current = null;
-    if (!from) return;
-    const dx = e.clientX - from.x;
-    const dy = e.clientY - from.y;
-    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
-    pick((current + (dx < 0 ? 1 : -1) + N) % N);
+  function dragReset() {
+    const el = stage.current;
+    if (!el) return;
+    for (const v of ['--drag-p', '--drag-a', '--drag-s']) el.style.removeProperty(v);
+    for (const logo of el.querySelectorAll<HTMLElement>('.lc-pick-logo')) logo.style.removeProperty('--ld');
+    mix.current = { to: null, a: 0 };
   }
 
-  function pick(next: number) {
+  function dragStart(e: React.PointerEvent) {
+    dragged.current = false;
+    if (e.pointerType === 'mouse' || settling.current) return;
+    // A finger rolls a little on a tap: from a logo or the rail it takes twice as far to become a swipe.
+    const slop = e.target instanceof Element && e.target.closest('button, a') ? 16 : 8;
+    gesture.current = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, p: 0, lx: e.clientX, lt: e.timeStamp, v: 0, slop };
+  }
+
+  function dragMove(e: React.PointerEvent) {
+    const g = gesture.current;
+    const el = stage.current;
+    if (!g || !el || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x;
+    const dy = e.clientY - g.y;
+    if (!g.on) {
+      if (Math.abs(dx) < g.slop && Math.abs(dy) < g.slop) return;
+      if (Math.abs(dx) <= Math.abs(dy)) {
+        gesture.current = null;
+        return;
+      }
+      g.on = true;
+      dragged.current = true;
+      el.setPointerCapture(e.pointerId);
+      el.classList.add('lc-dragging');
+    }
+    const dt = e.timeStamp - g.lt;
+    if (dt > 0) g.v = 0.6 * ((e.clientX - g.lx) / dt) + 0.4 * g.v;
+    g.lx = e.clientX;
+    g.lt = e.timeStamp;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // A full turn is a drag of a little under half the stage.
+    const p = Math.max(-1, Math.min(1, dx / (el.clientWidth * 0.45)));
+    g.p = p;
+    if (p === 0) return;
+    const to = (current + (p < 0 ? 1 : -1) + N) % N;
+    if (dragTo.current !== to) {
+      dragTo.current = to;
+      mix.current.to = to;
+      setDrag({ to });
+    }
+    dragVars(p, p < 0 ? -1 : 1);
+  }
+
+  function dragEnd(e: React.PointerEvent, cancelled = false) {
+    const g = gesture.current;
+    const el = stage.current;
+    if (!g || !el || e.pointerId !== g.id) return;
+    gesture.current = null;
+    if (!g.on) return;
+    el.classList.remove('lc-dragging');
+    const dx = e.clientX - g.x;
+    const to = dragTo.current;
+    if (to === null) {
+      // Reduced motion: nothing followed the finger; a long enough swipe turns.
+      if (!cancelled && Math.abs(dx) >= 40) pick((current + (dx < 0 ? 1 : -1) + N) % N);
+      return;
+    }
+    const sign = g.p < 0 ? -1 : 1;
+    const flick = Math.abs(g.v) > 0.35 && Math.sign(g.v) === sign && Math.abs(g.p) > 0.05;
+    const commit = !cancelled && (Math.abs(g.p) > 0.33 || flick);
+    if (commit) haptic();
+    // Glide the rest of the way (or back) frame by frame, everything still
+    // on the one value, then hand over to the ring's own state.
+    settling.current = true;
+    const from = g.p;
+    const end = commit ? sign : 0;
+    const dur = 420 * Math.max(0.35, Math.abs(end - from));
+    const t0 = performance.now();
+    const frame = (now: number) => {
+      const t = Math.min(1, (now - t0) / dur);
+      const eased = 1 - Math.pow(1 - t, 4);
+      dragVars(from + (end - from) * eased, sign);
+      if (t < 1) return void requestAnimationFrame(frame);
+      el.classList.add('lc-glided');
+      flushSync(() => {
+        setDrag(null);
+        if (commit) pick(to, true);
+      });
+      dragTo.current = null;
+      dragReset();
+      // Transitions back on once the new state has been drawn.
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('lc-glided')));
+      settling.current = false;
+    };
+    requestAnimationFrame(frame);
+  }
+
+  function pick(next: number, glide = false) {
     const slot = slotOf(next, current);
-    if (slot === 0) return;
+    if (slot === 0 || (settling.current && !glide)) return;
     setPrev(current);
     // The chosen logo moves towards the middle, so the row (and the
     // character with it) moves away from the side that was clicked.
     setDir(slot > 0 ? -1 : 1);
     setCurrent(next);
     setMoved(true);
-    haptic();
+    setGlided(glide);
+    // A drag ticks as the finger lifts (iPhones only answer during a touch).
+    if (!glide) haptic();
   }
 
   const step = (by: 1 | -1) => pick((current + by + N) % N);
@@ -342,10 +459,11 @@ export default function CoverPicker({ initial }: { initial: number }) {
               aria-hidden={shown ? undefined : true}
               aria-pressed={slot === 0}
               aria-label={slot === 0 ? title : `Show ${title}`}
-              style={{ translate: `calc(-50% + ${slot} * var(--logo-gap)) -50%`, scale: slot === 0 ? 1 : 0.62 }}
+              // Place, size and fade come from the slot (and a drag), in landing.css.
+              style={{ '--s': slot, '--d': Math.abs(slot) } as React.CSSProperties}
               className={clsx(
                 'lc-pick-logo absolute top-1/2 left-1/2 rounded-md p-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bone',
-                slot === 0 ? 'cursor-default opacity-100' : shown ? 'opacity-45 hover:opacity-80' : 'pointer-events-none opacity-0',
+                slot === 0 ? 'cursor-default' : !shown && 'pointer-events-none',
               )}
             >
               <Logo aria-hidden className='h-11 w-auto max-w-40 text-bone drop-shadow-[0_0_0.8rem_#000] md:h-14 md:max-w-52' />
@@ -358,7 +476,15 @@ export default function CoverPicker({ initial }: { initial: number }) {
   );
 
   // Which way a cover's layers move right now.
-  const layer = (i: number) => (i === current ? (moved ? 'lc-pick-in' : undefined) : i === prev ? 'lc-pick-out' : 'lc-pick-off');
+  // While dragging, the current cover and the one coming in follow the finger.
+  const layer = (i: number) => {
+    if (drag && i === current) return 'lc-drag-from';
+    if (drag && i === drag.to) return 'lc-drag-to';
+    if (i === current) return moved && !glided ? 'lc-pick-in' : undefined;
+    return i === prev && !glided ? 'lc-pick-out' : 'lc-pick-off';
+  };
+  // The same for what only fades (the colour wash, the scene's extras).
+  const fade = (i: number) => (drag && i === current ? 'lc-fade-from' : drag && i === drag.to ? 'lc-fade-to' : i === current ? 'opacity-100' : 'opacity-0');
 
   return (
     <section
@@ -378,9 +504,17 @@ export default function CoverPicker({ initial }: { initial: number }) {
           the hand-over is its lc-ho-* class (landing.css). */}
       <div
         ref={stage}
-        onPointerDown={swipeStart}
-        onPointerUp={swipeEnd}
-        onPointerCancel={() => (swipe.current = null)}
+        onPointerDown={dragStart}
+        onPointerMove={dragMove}
+        onPointerUp={(e) => dragEnd(e)}
+        onPointerCancel={(e) => dragEnd(e, true)}
+        // A drag that started on a button or link isn't a tap on it.
+        onClickCapture={(e) => {
+          if (!dragged.current) return;
+          dragged.current = false;
+          e.preventDefault();
+          e.stopPropagation();
+        }}
         className='lc-cover-stage sticky top-0 grid h-lvh touch-pan-y overflow-hidden'
       >
         {/* Phones: the scene's top edge fades into the status bar's colour, so there's no seam under it. */}
@@ -406,10 +540,10 @@ export default function CoverPicker({ initial }: { initial: number }) {
                 className={clsx(
                   'lc-grain absolute inset-0 transition-opacity [transition-duration:var(--pick-dur)]',
                   'bg-[radial-gradient(ellipse_at_50%_40%,color-mix(in_oklab,var(--tint)_40%,transparent),color-mix(in_oklab,var(--tint)_22%,rgb(10_8_9/.55))_45%,var(--lc-ink)_92%)]',
-                  i === current ? 'opacity-100' : 'opacity-0',
+                  fade(i),
                 )}
               />
-              <SceneExtras id={c.id} on={i === current} />
+              <SceneExtras id={c.id} fade={fade(i)} />
             </div>
           ))}
         </div>
@@ -417,7 +551,7 @@ export default function CoverPicker({ initial }: { initial: number }) {
         {/* Weather behind the character */}
         {weather.allowed && (
           <div aria-hidden className='lc-ho-fx pointer-events-none relative z-[5] [grid-area:1/1]'>
-            <Atmosphere current={current} layer='back' running={weather.running} box={box} />
+            <Atmosphere current={current} layer='back' running={weather.running} box={box} mix={mix} />
           </div>
         )}
 
@@ -465,7 +599,7 @@ export default function CoverPicker({ initial }: { initial: number }) {
         {/* Weather in front of the character */}
         {weather.allowed && (
           <div aria-hidden className='lc-ho-fx pointer-events-none relative z-[15] [grid-area:1/1]'>
-            <Atmosphere current={current} layer='front' running={weather.running} box={box} />
+            <Atmosphere current={current} layer='front' running={weather.running} box={box} mix={mix} />
           </div>
         )}
 
@@ -496,7 +630,7 @@ export default function CoverPicker({ initial }: { initial: number }) {
 
           <div className='lc-ho-foot pointer-events-auto mt-auto mb-[calc(4svh+100lvh-100svh)] flex w-full max-w-3xl flex-col items-center gap-4 text-center'>
             {pickerUi}
-            <Tagline game={cover.game} className='justify-items-center text-xl text-balance md:text-2xl' />
+            <Tagline game={cover.game} to={drag ? COVERS[drag.to].game : null} className='justify-items-center text-xl text-balance md:text-2xl' />
             <div className='flex flex-wrap items-center justify-center gap-3'>
               <Link href='/vault/new' className='lc-btn lc-btn-cover lc-btn-ghost lc-btn-glow'>
                 Create a character

@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState, useTransition } from 'react';
-import { MdCheck, MdContentCopy } from 'react-icons/md';
+import { MdCheck, MdContentCopy, MdSend } from 'react-icons/md';
 import type { ActionState } from '@/app/lib/actions/social';
 import { sendFriendRequest, updateDisplayName } from '@/app/lib/actions/social';
 import { buttonGhost, buttonPrimary, fieldInput, fieldLabel } from '@/app/ui/kit/styles';
@@ -69,7 +69,11 @@ export function AddFriendForm() {
       </label>
       <div className='flex items-end gap-3'>
         <input id='code' name='code' placeholder='ABCD-2345' autoComplete='off' className={`${fieldInput} uppercase tracking-[0.15em]`} required />
-        <button disabled={pending} className={buttonPrimary}>Send request</button>
+        {/* Phones: just the paper plane, so the code field keeps the room. */}
+        <button disabled={pending} aria-label='Send request' className={`${buttonPrimary} shrink-0 max-md:px-3.5`}>
+          <MdSend aria-hidden className='size-4 md:hidden' />
+          <span className='max-md:hidden'>Send request</span>
+        </button>
       </div>
       <Feedback state={state} />
     </form>

@@ -37,9 +37,10 @@ export function IslandSection({ open, id, children, className = '' }: { open: bo
   );
 }
 
-export function IslandBackdrop({ open, onClose, className = '' }: { open: boolean; onClose: () => void; className?: string }) {
+export function IslandBackdrop({ open, onClose, className = '', ref }: { open: boolean; onClose: () => void; className?: string; ref?: React.Ref<HTMLDivElement> }) {
   return (
     <div
+      ref={ref}
       aria-hidden
       onClick={onClose}
       className={clsx(

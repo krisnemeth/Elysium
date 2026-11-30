@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { MdArrowBack, MdEdit } from 'react-icons/md';
@@ -8,10 +7,10 @@ import { GAMES } from '@/app/lib/games';
 import { ATTRIBUTES, SKILLS } from '@/app/lib/sheets/types';
 import { xpTotals } from '@/app/lib/xp/costs';
 import { GiD10 } from 'react-icons/gi';
-import { buttonGhost, buttonPrimary, panel } from '@/app/ui/kit/styles';
+import { buttonGhost, buttonPrimary, iconButtonGlass, panel } from '@/app/ui/kit/styles';
 import { FactionMark, factionName } from '@/app/ui/game/FactionMark';
 import Dots from '@/app/ui/characters/Dots';
-import PortraitPicker from '@/app/ui/characters/PortraitPicker';
+import PortraitBanner from '@/app/ui/characters/PortraitBanner';
 import DeleteCharacter from '@/app/ui/characters/DeleteCharacter';
 import Stagger from '@/app/ui/kit/Stagger';
 import SheetSections from '@/app/ui/sheets/SheetNav';
@@ -119,34 +118,46 @@ export default function CharacterSheetView({
   );
 
   return (
-    <div className='flex flex-col gap-6 md:gap-8'>
-      <Link href={back.href} className='tap relative inline-flex items-center gap-1.5 self-start text-sm text-bone/60 transition-colors [--tap-h:32px] hover:text-bone'>
+    <div className='flex flex-col gap-2 md:gap-8'>
+      {/* Phones: the back button is on the card instead. */}
+      <Link href={back.href} className='tap relative inline-flex items-center gap-1.5 self-start text-sm text-bone/60 transition-colors [--tap-h:32px] hover:text-bone max-md:hidden'>
         <MdArrowBack aria-hidden /> {back.label}
       </Link>
 
-      {/* Identity */}
-      <header className={`relative grid overflow-hidden md:grid-cols-[18rem_1fr] ${panel}`}>
-        {/* On phones a banner, cropped to the head and shoulders. */}
-        <div className='relative aspect-[4/3] md:aspect-auto md:min-h-96'>
-          <Image src={c.image.src} unoptimized={c.image.unoptimized} alt={`Portrait of ${c.name}.`} fill sizes='(max-width: 768px) 100vw, 18rem' className='object-cover object-top' preload />
-          <div className='absolute inset-0 bg-linear-to-t from-ink/80 to-transparent md:bg-linear-to-r md:from-transparent md:to-ink/30' />
-          {editablePortrait && <PortraitPicker variant='overlay' id={id} game={game} name={c.name} src={c.image.src} />}
-        </div>
-        <div className='flex flex-col gap-5 p-5 md:p-8'>
-          <div className='flex items-start justify-between gap-4'>
-            <div>
-              <p className='text-xs tracking-[0.25em] text-accent uppercase'>
+      {/*
+        Identity. On phones it's the page's hero: the card fills the screen from
+        under the top bar down to the browser's toolbar at its tallest (100svh,
+        the small viewport, so Safari's and Android's toolbars both fit; less the
+        top bar and a margin). The back and portrait buttons share its top row,
+        the portrait takes the spare height, and the buttons sit at its foot,
+        under the thumb. The game and clan line is left to
+        larger screens; the clan symbol beside the name says it.
+      */}
+      <header className={`relative flex flex-col overflow-hidden max-md:h-[calc(100svh-env(safe-area-inset-top)-6rem)] max-md:min-h-[30rem] md:grid md:grid-cols-[18rem_1fr] ${panel}`}>
+        {/* On phones a banner, cropped to the head and shoulders; a cut-out figure can stand in a setting. */}
+        <Link href={back.href} aria-label={back.label} className={`${iconButtonGlass} absolute! top-3 left-3 z-20 md:hidden`}>
+          <MdArrowBack aria-hidden className='size-4' />
+        </Link>
+        <PortraitBanner id={id} game={game} name={c.name} src={c.image.src} unoptimized={c.image.unoptimized} backdrop={record.backdrop} editable={editablePortrait} />
+        <div className='relative z-10 flex shrink-0 flex-col gap-3 p-5 md:gap-5 md:p-8'>
+          <div className='flex items-center justify-between gap-3 md:items-start md:gap-4'>
+            <div className='min-w-0'>
+              <p className='text-xs tracking-[0.25em] text-accent uppercase max-md:hidden'>
                 {GAMES[game].name} · {factionName(c) || GAMES[game].noun.one}
                 {record.status === 'draft' && ' · draft'}
               </p>
-              <h1 className='mt-2 font-display text-4xl leading-none tracking-tight md:text-6xl'>{c.name}</h1>
+              <h1 className='truncate font-display text-3xl leading-tight tracking-tight md:mt-2 md:text-6xl md:leading-none md:whitespace-normal'>
+                {c.name}
+                {record.status === 'draft' && <span className='ml-2 align-middle font-sans text-xs tracking-[0.2em] text-accent uppercase md:hidden'>Draft</span>}
+              </h1>
             </div>
-            <FactionMark character={c} className='h-12 max-w-14 shrink-0 text-bone/60 [--knockout:transparent]' />
+            <FactionMark character={c} className='h-9 max-w-11 shrink-0 text-bone/60 [--knockout:transparent] md:h-12 md:max-w-14' />
           </div>
-          {record.summary && <p className='max-w-[60ch] leading-relaxed text-pretty text-bone/70'>{record.summary}</p>}
+          {record.summary && <p className='max-w-[60ch] leading-relaxed text-pretty text-bone/70 max-md:line-clamp-3 max-md:text-sm'>{record.summary}</p>}
           {/* On phones the profile is a section of its own. */}
           <div className='max-md:hidden'>{profileList}</div>
-          {actions && <div className='mt-auto flex flex-wrap gap-3 pt-2'>{actions}</div>}
+          {/* Phones: one row, the main two sharing it and an icon for the rest. */}
+          {actions && <div className='mt-auto grid grid-cols-[1fr_1fr_auto] gap-2 pt-1 md:flex md:flex-wrap md:gap-3 md:pt-2'>{actions}</div>}
         </div>
       </header>
 
@@ -244,9 +255,9 @@ export default function CharacterSheetView({
         {s.gifts && (
           <Block id='powers' title='Renown, gifts & rites'>
             {s.renown && (
-              <ul className='mb-5 grid grid-cols-3 gap-3'>
+              <ul className='mb-5 flex flex-col gap-2'>
                 {(['glory', 'honor', 'wisdom'] as const).map((r) => (
-                  <li key={r} className='flex flex-col items-start gap-1 text-sm capitalize'>
+                  <li key={r} className='flex items-center justify-between gap-3 border-b border-bone/[0.07] pb-2 text-sm capitalize'>
                     {r} <Dots label={r} value={s.renown![r]} />
                   </li>
                 ))}

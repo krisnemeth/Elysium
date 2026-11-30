@@ -3,9 +3,9 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { MdClose } from 'react-icons/md';
-import { GAMES, GAMES_ORDER, type Game } from '@/app/lib/games';
 import { DARK_PACK_PORTRAITS, PORTRAIT_LIBRARY, type LibraryPortrait } from '@/app/lib/portrait-library';
 import { PORTRAIT_MAX_BYTES, PORTRAIT_SIZE } from '@/app/lib/portraits';
+import { isCutout } from '@/app/lib/backdrops';
 import ImageCropper, { type CropRect } from './ImageCropper';
 
 // Anything bigger is almost certainly not a photo we can decode comfortably.
@@ -59,11 +59,20 @@ function LibrarySection({ title, note, portraits, onPick }: { title: string; not
   );
 }
 
-// The built-in portraits, the current game's first, then the official Dark Pack art.
-function LibraryDialog({ game, onPick, onClose }: { game: Game; onPick: (src: string) => void; onClose: () => void }) {
+// The built-in portraits: Elysium's own figures (for any game), then the official Dark Pack art, with a filter by description.
+function LibraryDialog({ onPick, onClose }: { onPick: (src: string) => void; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
-  const order = [game, ...GAMES_ORDER.filter((g) => g !== game)];
+  const [tab, setTab] = useState<'elysium' | 'dark-pack'>('elysium');
+  const [query, setQuery] = useState('');
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const match = (list: LibraryPortrait[]) => list.filter((p) => words.every((w) => p.label.toLowerCase().includes(w)));
+  const lists = { elysium: match(PORTRAIT_LIBRARY), 'dark-pack': match(DARK_PACK_PORTRAITS) };
+  const tabs = [
+    { id: 'elysium' as const, name: 'Elysium' },
+    { id: 'dark-pack' as const, name: 'Dark Pack' },
+  ];
+  const shown = lists[tab];
   return (
     <dialog
       ref={dialog}
@@ -75,19 +84,47 @@ function LibraryDialog({ game, onPick, onClose }: { game: Game; onPick: (src: st
       onClick={(e) => {
         if (e.target === dialog.current) onClose();
       }}
-      className='m-auto max-h-[88svh] w-[min(46rem,94vw)] overflow-y-auto rounded-2xl border border-bone/15 bg-ink p-5 text-bone shadow-[0_2rem_6rem_rgb(0_0_0/0.8)] backdrop:bg-black/60 backdrop:backdrop-blur-md'
+      className='m-auto max-h-[88svh] w-[min(46rem,94vw)] overflow-y-auto rounded-2xl border border-bone/15 bg-ink p-5 pt-0 text-bone shadow-[0_2rem_6rem_rgb(0_0_0/0.8)] backdrop:bg-black/60 backdrop:backdrop-blur-md'
     >
-      <div className='flex items-baseline justify-between gap-3'>
-        <h2 className='font-display text-2xl'>Choose a portrait</h2>
-        <button type='button' aria-label='Close' onClick={onClose} className='grid size-9 place-items-center rounded-full text-bone/70 hover:bg-bone/[0.06] hover:text-bone'>
-          <MdClose aria-hidden className='size-5' />
-        </button>
+      <div className='sticky top-0 z-10 -mx-5 bg-ink px-5 pt-5 pb-3'>
+        <div className='flex items-baseline justify-between gap-3'>
+          <h2 className='font-display text-2xl'>Choose a portrait</h2>
+          <button type='button' aria-label='Close' onClick={onClose} className='grid size-9 place-items-center rounded-full text-bone/70 hover:bg-bone/[0.06] hover:text-bone'>
+            <MdClose aria-hidden className='size-5' />
+          </button>
+        </div>
+        <div className='mt-3 flex flex-wrap items-center gap-1.5'>
+          <div role='tablist' aria-label='Portraits' className='flex gap-1.5'>
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type='button'
+                role='tab'
+                aria-selected={tab === t.id}
+                onClick={() => setTab(t.id)}
+                className={`shrink-0 rounded-full border px-3 py-1.5 text-sm transition-colors ${tab === t.id ? 'border-bone/60 bg-bone/10 text-bone' : 'border-bone/15 text-bone/60 hover:text-bone'}`}
+              >
+                {t.name} <span className='text-bone/40'>{lists[t.id].length}</span>
+              </button>
+            ))}
+          </div>
+          <input
+            type='search'
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder='Filter: coat, tattoo, red…'
+            aria-label='Filter portraits by description'
+            className='min-w-0 grow basis-40 rounded-full border border-bone/15 bg-transparent px-3 py-1.5 text-base text-bone outline-hidden focus:border-bone/50 sm:text-sm'
+          />
+        </div>
       </div>
-      <p className='mt-1 text-sm text-bone/60'>Pick one, then frame it.</p>
-      {order.map((g) => (
-        <LibrarySection key={g} title={GAMES[g].name} portraits={PORTRAIT_LIBRARY[g]} onPick={onPick} />
-      ))}
-      <LibrarySection title='Dark Pack' note='Official World of Darkness art, for an authentic look.' portraits={DARK_PACK_PORTRAITS} onPick={onPick} />
+      {shown.length === 0 ? (
+        <p className='mt-6 text-sm text-bone/60'>Nothing matches “{query.trim()}”.</p>
+      ) : tab === 'dark-pack' ? (
+        <LibrarySection title='Dark Pack' note='Official World of Darkness art, for an authentic look. Pick one, then frame it.' portraits={shown} onPick={onPick} />
+      ) : (
+        <LibrarySection title='Elysium' note='Elysium’s own figures, for any character in any game. They can stand in a setting on the sheet.' portraits={shown} onPick={onPick} />
+      )}
     </dialog>
   );
 }
@@ -97,7 +134,16 @@ function LibraryDialog({ game, onPick, onClose }: { game: Game; onPick: (src: st
   the cropper, then handed back ready to save (resized, EXIF stripped).
   Render `elements` once somewhere in the component.
 */
-export function usePortraitSource({ game, onReady, onError }: { game: Game; onReady: (blob: Blob) => void; onError: (message: string) => void }) {
+export function usePortraitSource({
+  onReady,
+  onError,
+  onCutout,
+}: {
+  onReady: (blob: Blob) => void;
+  onError: (message: string) => void;
+  // A cut-out figure from the library is used as it is (no frame, no upload), so it can stand in a setting.
+  onCutout?: (src: string) => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [library, setLibrary] = useState(false);
   const [cropping, setCropping] = useState<{ bitmap: ImageBitmap; url: string; revoke: boolean } | null>(null);
@@ -116,6 +162,7 @@ export function usePortraitSource({ game, onReady, onError }: { game: Game; onRe
 
   const chooseLibrary = async (src: string) => {
     setLibrary(false);
+    if (onCutout && isCutout(src)) return onCutout(src);
     try {
       const blob = await (await fetch(src)).blob();
       setCropping({ bitmap: await createImageBitmap(blob), url: src, revoke: false });
@@ -158,7 +205,7 @@ export function usePortraitSource({ game, onReady, onError }: { game: Game; onRe
           e.target.value = '';
         }}
       />
-      {library && <LibraryDialog game={game} onPick={(src) => void chooseLibrary(src)} onClose={() => setLibrary(false)} />}
+      {library && <LibraryDialog onPick={(src) => void chooseLibrary(src)} onClose={() => setLibrary(false)} />}
       {cropping && <ImageCropper url={cropping.url} width={cropping.bitmap.width} height={cropping.bitmap.height} onCancel={close} onConfirm={(r) => void confirm(r)} />}
     </>
   );

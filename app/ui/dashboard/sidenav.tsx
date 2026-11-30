@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { FaPowerOff } from 'react-icons/fa';
 import { Elysium1 } from '@/app/ui/svgs';
 import ThemePicker from '@/app/ui/dashboard/ThemePicker';
-import { Drawer, DrawerButton, DrawerProvider } from '@/app/ui/dashboard/Drawer';
+import { Drawer, DrawerProvider } from '@/app/ui/dashboard/Drawer';
+import TopBar from '@/app/ui/dashboard/TopBar';
 import { signOut } from '@/app/lib/actions/auth';
-import { SideNavLinks, GameSwitcher } from '@/app/ui/dashboard/nav-links';
+import { AccountTiles, SideNavLinks, GameSwitcher } from '@/app/ui/dashboard/nav-links';
 import { panel } from '@/app/ui/kit/styles';
 import { GAMES, type Game } from '@/app/lib/games';
 
@@ -33,42 +34,39 @@ export default function SideNav({ game }: { game: Game }) {
         <Link
           href='/vault'
           aria-label='Overview'
-          className='mt-2 flex justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent'
+          className='flex h-10 items-center self-start rounded-md pl-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent desk:mt-2 desk:h-auto desk:self-center desk:pl-0'
         >
-          <Elysium1 aria-hidden className='h-auto w-32 text-bone/90 drop-shadow-[0_0_0.6rem_var(--accent)]' />
+          <Elysium1 aria-hidden className='h-auto w-24 text-bone/90 drop-shadow-[0_0_0.6rem_var(--accent)] desk:w-32' />
         </Link>
 
-        <div className='mt-6 mb-6'>
+        <div className='mt-4 mb-3 desk:my-6'>
           <GameSwitcher game={game} />
         </div>
 
         {/* Scrolls inside the sidebar if needed; the sidebar itself must not clip, or the frame's corner ornaments (drawn outside its edge) get cut off. */}
         <nav aria-label='Dashboard' className='flex min-h-0 grow flex-col overflow-y-auto'>
           <SideNavLinks game={game} />
-          <div aria-hidden className='mx-4 my-2 border-t border-bone/10' />
+          <div aria-hidden className='mx-4 my-1.5 border-t border-bone/10 desk:my-2' />
           <SideNavLinks game={game} group='chronicles' />
           {/* The logo shrinks to fit, and steps aside while Themes is open. */}
-          <div className='flex min-h-0 grow items-center justify-center overflow-hidden px-2 group-has-[[data-themes=open]]/side:invisible'>
+          <div className='flex min-h-0 grow items-center justify-center overflow-hidden px-2 group-has-[[data-themes=open]]/side:invisible undesk:hidden'>
             <Logo aria-label={GAMES[game].title} role='img' className='h-auto max-h-full w-full max-w-40 text-bone/40' />
           </div>
           <ThemePicker game={game} />
-          <div aria-hidden className='mx-4 my-2 border-t border-bone/10' />
-          <SideNavLinks game={game} group='account' />
+          <div aria-hidden className='mx-4 my-2 border-t border-bone/10 undesk:hidden' />
+          <div className='undesk:hidden'>
+            <SideNavLinks game={game} group='account' />
+          </div>
         </nav>
-        <div className='mt-1'>
+        <div className='mt-1 undesk:hidden'>
           <LogOut />
         </div>
+        {/* Phones and tablets: Settings, Friends and Log out side by side at the foot. */}
+        <AccountTiles />
       </Drawer>
 
       {/* Phones and tablets: the top bar with the drawer's button. */}
-      <header className='fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-40 px-3 desk:hidden'>
-        <div className={`frame flex h-14 items-center justify-between px-3 ${panel}`}>
-          <Link href='/vault' aria-label='Overview'>
-            <Elysium1 aria-hidden className='h-auto w-24 text-bone/90' />
-          </Link>
-          <DrawerButton />
-        </div>
-      </header>
+      <TopBar href='/vault' label='Overview' framed />
     </DrawerProvider>
   );
 }

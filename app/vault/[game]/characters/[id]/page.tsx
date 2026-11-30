@@ -29,7 +29,7 @@ export default async function CharacterPage({ params }: PageProps<'/vault/[game]
       actions={
         <>
           <Link href={`/vault/${game}/characters/${id}/edit`} className={buttonPrimary}>
-            <MdEdit aria-hidden className='size-4' /> Edit sheet
+            <MdEdit aria-hidden className='size-4' /> Edit
           </Link>
           <Link href={`/vault/${game}/characters/${id}/play`} className={buttonGhost}>
             <GiD10 aria-hidden className='size-4' /> Play

@@ -47,6 +47,11 @@
     cursor: pointer;
   }
 
+  /* Quick repeated taps on a control are taps, not iOS's double-tap zoom (which swallows the second). */
+  :is(button, a[href], label, summary, [role='button'], [role='tab']) {
+    touch-action: manipulation;
+  }
+
   input::placeholder,
   textarea::placeholder {
     color: var(--color-gray-400);

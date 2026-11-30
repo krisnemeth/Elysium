@@ -61,6 +61,7 @@
 /* Buttons */
 
 /* The picker hint: hovering a side of the stage brightens the logo on that side. */
+.lc-pick-logo:is([data-slot='-1'], [data-slot='1']):hover,
 .lc-cover-stage:has(.lc-half-prev:hover) .lc-picker [data-slot='-1'],
 .lc-cover-stage:has(.lc-half-next:hover) .lc-picker [data-slot='1'] { opacity: 0.95; }
 
@@ -153,8 +154,40 @@ html:has(.lc-cover-stage) { overscroll-behavior-x: none; }
 @keyframes lc-pick-in {
   from { opacity: 0; transform: translateX(calc(var(--pick-dir) * -1 * var(--shift))) scale(var(--pick-scale-in)); filter: blur(var(--pick-blur)); }
 }
+/* Dragging on touch screens (CoverPicker.tsx): the layers follow the finger.
+   The stage carries the drag's progress (--drag-p, -1 to 1; --drag-a its size,
+   --drag-s its sign): the current layers move the way of the finger, sinking
+   and blurring as they fade; the next ones come in from the other side, as
+   the turn's own animation would at the same point. Letting go glides the
+   rest of the way, or back if it wasn't far or fast enough; the turn it
+   hands over to doesn't animate again (.lc-glided). */
+.lc-cover-stage { --drag-p: 0; --drag-a: 0; --drag-s: 1; }
+.lc-drag-from,
+.lc-drag-to { --shift: var(--pick-shift); will-change: transform, opacity, filter; }
+.lc-pick-mark > .lc-drag-from,
+.lc-pick-mark > .lc-drag-to { --shift: var(--pick-mark-shift); }
+.lc-pick-scene > .lc-drag-from,
+.lc-pick-scene > .lc-drag-to { --shift: 4%; }
+.lc-drag-from {
+  opacity: calc(1 - var(--drag-a));
+  transform: translateX(calc(var(--drag-p) * var(--shift))) scale(calc(1 + (var(--pick-scale-out) - 1) * var(--drag-a)));
+  filter: blur(calc(var(--pick-blur) * var(--drag-a)));
+}
+.lc-drag-to {
+  opacity: var(--drag-a);
+  transform: translateX(calc((var(--drag-p) - var(--drag-s)) * var(--shift))) scale(calc(var(--pick-scale-in) + (1 - var(--pick-scale-in)) * var(--drag-a)));
+  filter: blur(calc(var(--pick-blur) * (1 - var(--drag-a))));
+}
+.lc-fade-from { opacity: calc(1 - var(--drag-a)); }
+.lc-fade-to { opacity: var(--drag-a); }
+.lc-dragging :is(.lc-drag-from, .lc-drag-to, .lc-fade-from, .lc-fade-to, .lc-pick-logo) { transition: none; }
+.lc-glided * { transition: none !important; }
 /* The logos share the clock (their transition is set in CoverPicker.tsx). */
 .lc-pick-logo {
+  /* --s the slot, --d its distance from the middle; --ld that distance mid-drag. */
+  translate: calc(-50% + (var(--s) + var(--drag-p, 0)) * var(--logo-gap)) -50%;
+  scale: calc(1 - 0.38 * min(var(--ld, var(--d)), 1));
+  opacity: calc(1 - 0.55 * min(var(--ld, var(--d)), 1) - 0.45 * max(0, var(--ld, var(--d)) - 1));
   transition-property: translate, scale, opacity;
   transition-duration: var(--pick-dur);
   transition-timing-function: var(--pick-ease);

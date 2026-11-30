@@ -1,29 +1,29 @@
-import type { Game } from './games';
+import { FIGURES } from './portrait-figures';
 
-// Portraits hosted with the site that players can pick (and then crop).
+// Portraits hosted with the site that players can pick.
 export type LibraryPortrait = { src: string; label: string };
 
-// Elysium's own look: the full-figure cut-outs the starters and the landing use, grouped by game.
-export const PORTRAIT_LIBRARY: Record<Game, LibraryPortrait[]> = {
-  vampire: [
-    { src: '/art/vault/punk-vampire.webp', label: 'Punk in red and black' },
-    { src: '/art/vault/toreador.webp', label: 'Woman in a red gown' },
-    { src: '/art/cover-ventrue.webp', label: 'Shaven head, black coat' },
-    { src: '/art/cover-neon.webp', label: 'Violet hair, long coat' },
-    { src: '/art/vault/storyteller.webp', label: 'Bearded man in a waistcoat' },
-  ],
-  werewolf: [
-    { src: '/art/cover-garou.webp', label: 'Tattooed man in leather' },
-    { src: '/art/cover-garou-2.webp', label: 'Woman in a hood' },
-    { src: '/art/vault/garou-biker.webp', label: 'Grinning biker' },
-    { src: '/art/vault/garou-brawler.webp', label: 'Brawler with wrapped fists' },
-  ],
-  hunter: [
-    { src: '/art/cover-hunter.webp', label: 'Woman lighting a match' },
-    { src: '/art/cover-hunter-2.webp', label: 'Man in tactical gear' },
-    { src: '/art/vault/hunter-tablet.webp', label: 'Man with a tablet' },
-  ],
-};
+/*
+  Elysium's own look, for any character in any game: the full-figure cut-outs
+  the starters and the landing use, then the generated figures
+  (portrait-figures.ts). Cut-outs are used as they are, so they can stand in
+  a setting on the sheet.
+*/
+export const PORTRAIT_LIBRARY: LibraryPortrait[] = [
+  { src: '/art/vault/punk-vampire.webp', label: 'Punk in red and black' },
+  { src: '/art/vault/toreador.webp', label: 'Woman in a red gown' },
+  { src: '/art/cover-ventrue.webp', label: 'Shaven head, black coat' },
+  { src: '/art/cover-neon.webp', label: 'Violet hair, long coat' },
+  { src: '/art/vault/storyteller.webp', label: 'Bearded man in a waistcoat' },
+  { src: '/art/cover-garou.webp', label: 'Tattooed man in leather' },
+  { src: '/art/cover-garou-2.webp', label: 'Woman in a hood' },
+  { src: '/art/vault/garou-biker.webp', label: 'Grinning biker' },
+  { src: '/art/vault/garou-brawler.webp', label: 'Brawler with wrapped fists' },
+  { src: '/art/cover-hunter.webp', label: 'Woman lighting a match' },
+  { src: '/art/cover-hunter-2.webp', label: 'Man in tactical gear' },
+  { src: '/art/vault/hunter-tablet.webp', label: 'Man with a tablet' },
+  ...FIGURES,
+];
 
 const darkPack = (n: number, label: string): LibraryPortrait => ({ src: `/portraits/dark-pack/characters-${n}.webp`, label });
 

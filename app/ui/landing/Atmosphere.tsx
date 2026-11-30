@@ -22,8 +22,24 @@ export type Layer = 'back' | 'front';
 // The character's box in the stage, CSS pixels from its top left; w is the art's width.
 export type ArtBox = { left: number; top: number; w: number };
 
-const RATE = 2.4;
-const ATLAS_N = 4; // painted leaves: the atlas is ATLAS_N x ATLAS_N (leafAtlas) // how fast a cover's weather fades in or out (1/s)
+const RATE = 4; // how fast a cover's weather fades in or out after a tap on a logo (1/s)
+
+/*
+  A drag on the cover (CoverPicker.tsx) blends two covers' weather by hand:
+  while `to` is set, the current cover's systems run at 1 - a and the
+  incoming one's at a, straight from the finger, with no easing of their own.
+*/
+export type WeatherMix = { to: number | null; a: number };
+
+function level(amount: number, dt: number, active: boolean, index: number, mix: React.RefObject<WeatherMix>) {
+  const m = mix.current;
+  if (m.to !== null) return active ? 1 - m.a : index === m.to ? m.a : 0;
+  const target = active ? 1 : 0;
+  return amount + (target - amount) * (1 - Math.exp(-dt * RATE));
+}
+
+type Mixed = { index: number; mix: React.RefObject<WeatherMix> };
+const ATLAS_N = 4; // painted leaves: the atlas is ATLAS_N x ATLAS_N (leafAtlas)
 
 function mulberry32(seed: number) {
   return () => {
@@ -152,7 +168,7 @@ type PuffSpec = {
   top?: [number, number];
 };
 
-function Puffs({ spec, active, box }: { spec: PuffSpec; active: boolean; box: React.RefObject<ArtBox | null> }) {
+function Puffs({ spec, active, box, index, mix }: { spec: PuffSpec; active: boolean; box: React.RefObject<ArtBox | null> } & Mixed) {
   const mesh = useRef<THREE.Mesh>(null);
   const amount = useRef(active ? 1 : 0);
   const size = useThree((s) => s.size);
@@ -203,8 +219,7 @@ function Puffs({ spec, active, box }: { spec: PuffSpec; active: boolean; box: Re
   );
 
   useFrame((state, dt) => {
-    const target = active ? 1 : 0;
-    amount.current += (target - amount.current) * (1 - Math.exp(-dt * RATE));
+    amount.current = level(amount.current, dt, active, index, mix);
     if (!mesh.current) return;
     mesh.current.visible = amount.current > 0.003;
     if (!mesh.current.visible) return;
@@ -436,7 +451,7 @@ function leafAtlas(palette: string[]) {
   return tex;
 }
 
-function Fliers({ spec, active }: { spec: FlierSpec; active: boolean }) {
+function Fliers({ spec, active, index, mix }: { spec: FlierSpec; active: boolean } & Mixed) {
   const mesh = useRef<THREE.Mesh>(null);
   const amount = useRef(active ? 1 : 0);
   const size = useThree((s) => s.size);
@@ -500,8 +515,7 @@ function Fliers({ spec, active }: { spec: FlierSpec; active: boolean }) {
   );
 
   useFrame((state, dt) => {
-    const target = active ? 1 : 0;
-    amount.current += (target - amount.current) * (1 - Math.exp(-dt * RATE));
+    amount.current = level(amount.current, dt, active, index, mix);
     if (!mesh.current) return;
     mesh.current.visible = amount.current > 0.003;
     if (!mesh.current.visible) return;
@@ -614,7 +628,7 @@ const SPLASH_FRAG = /* glsl */ `
 
 type RainSpec = { kind: 'streaks' | 'splashes'; count: number; opacity: number; slant: number; depth: [number, number] };
 
-function Rain({ spec, active }: { spec: RainSpec; active: boolean }) {
+function Rain({ spec, active, index, mix }: { spec: RainSpec; active: boolean } & Mixed) {
   const mesh = useRef<THREE.Mesh>(null);
   const amount = useRef(active ? 1 : 0);
   const size = useThree((s) => s.size);
@@ -659,8 +673,7 @@ function Rain({ spec, active }: { spec: RainSpec; active: boolean }) {
   );
 
   useFrame((state, dt) => {
-    const target = active ? 1 : 0;
-    amount.current += (target - amount.current) * (1 - Math.exp(-dt * RATE));
+    amount.current = level(amount.current, dt, active, index, mix);
     if (!mesh.current) return;
     mesh.current.visible = amount.current > 0.003;
     if (!mesh.current.visible) return;
@@ -740,18 +753,18 @@ function systems(fx: Fx, cover: number, layer: Layer): System[] {
   return out;
 }
 
-function Weather({ current, layer, box }: { current: number; layer: Layer; box: React.RefObject<ArtBox | null> }) {
+function Weather({ current, layer, box, mix }: { current: number; layer: Layer; box: React.RefObject<ArtBox | null>; mix: React.RefObject<WeatherMix> }) {
   const all = useMemo(() => COVERS.map((c, i) => systems(c.fx, i, layer)), [layer]);
   return (
     <>
       {all.map((list, i) =>
         list.map((s, j) =>
           s.kind === 'puffs' ? (
-            <Puffs key={`${i}-${j}`} spec={s.spec} active={i === current} box={box} />
+            <Puffs key={`${i}-${j}`} spec={s.spec} active={i === current} box={box} index={i} mix={mix} />
           ) : s.kind === 'rain' ? (
-            <Rain key={`${i}-${j}`} spec={s.spec} active={i === current} />
+            <Rain key={`${i}-${j}`} spec={s.spec} active={i === current} index={i} mix={mix} />
           ) : (
-            <Fliers key={`${i}-${j}`} spec={s.spec} active={i === current} />
+            <Fliers key={`${i}-${j}`} spec={s.spec} active={i === current} index={i} mix={mix} />
           ),
         ),
       )}
@@ -759,7 +772,8 @@ function Weather({ current, layer, box }: { current: number; layer: Layer; box: 
   );
 }
 
-export default function Atmosphere({ current, layer, running, box }: { current: number; layer: Layer; running: boolean; box: React.RefObject<ArtBox | null> }) {
+export default function Atmosphere({ current, layer, running, box, mix }: { current: number; layer: Layer; running: boolean; box: React.RefObject<ArtBox | null>; mix?: React.RefObject<WeatherMix> }) {
+  const idle = useRef<WeatherMix>({ to: null, a: 0 });
   return (
     <Canvas
       orthographic
@@ -769,7 +783,7 @@ export default function Atmosphere({ current, layer, running, box }: { current: 
       gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }}
       style={{ pointerEvents: 'none' }}
     >
-      <Weather current={current} layer={layer} box={box} />
+      <Weather current={current} layer={layer} box={box} mix={mix ?? idle} />
     </Canvas>
   );
 }

@@ -79,9 +79,9 @@ export default function WerewolfOverview({ characters: pack }: { characters: Cha
             </EmptyState>
           </div>
         ) : (
-          <Stagger as='ul' className='mt-6 grid grid-cols-2 gap-x-4 gap-y-8 md:flex md:flex-wrap md:justify-start md:gap-10'>
+          <Stagger as='ul' className='-mx-4 mt-4 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-4 px-4 pt-2 pb-2 [scrollbar-width:none] md:mx-0 md:mt-6 md:flex-wrap md:justify-start md:gap-10 md:overflow-visible md:px-0'>
             {pack.map((c) => (
-              <li key={c.slug}>
+              <li key={c.slug} className='w-36 shrink-0 snap-start md:w-auto'>
                 <Link href={`/vault/werewolf/characters/${c.slug}`} className='group flex w-full flex-col items-center text-center focus-visible:outline-2 md:w-40 focus-visible:outline-offset-8 focus-visible:outline-accent'>
                   <span className='relative block'>
                     <span className='block size-32 overflow-hidden rounded-full md:size-36 ring-2 ring-bone/15 transition duration-700 ease-(--ease-out-expo) group-hover:-translate-y-2 group-hover:shadow-[0_0_2.5rem_-0.25rem_var(--accent)] group-hover:ring-accent'>

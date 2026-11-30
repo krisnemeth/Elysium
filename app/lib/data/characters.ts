@@ -14,6 +14,8 @@ export type CharacterRecord = {
   name: string;
   faction: string | null;
   portrait: string | null;
+  // A setting behind the portrait (app/lib/backdrops.ts); null is none.
+  backdrop: string | null;
   summary: string | null;
   status: 'draft' | 'finished';
   sheet: Sheet;
@@ -22,7 +24,7 @@ export type CharacterRecord = {
   updated_at: string;
 };
 
-const COLUMNS = 'id, user_id, game, name, faction, portrait, summary, status, sheet, starter_key, created_at, updated_at';
+const COLUMNS = 'id, user_id, game, name, faction, portrait, backdrop, summary, status, sheet, starter_key, created_at, updated_at';
 
 // The card/list shape the dashboards use.
 export function toCharacter(row: CharacterRecord): Character {
