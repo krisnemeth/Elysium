@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { MdArrowBack, MdEdit } from 'react-icons/md';
+import { MdArrowBack, MdEdit, MdImage, MdMoreHoriz, MdPictureAsPdf } from 'react-icons/md';
 import { toCharacter, type CharacterRecord } from '@/app/lib/data/characters';
 
 import { GAMES } from '@/app/lib/games';
@@ -11,12 +11,86 @@ import { buttonGhost, buttonPrimary, iconButtonGlass, panel } from '@/app/ui/kit
 import { FactionMark, factionName } from '@/app/ui/game/FactionMark';
 import Dots from '@/app/ui/characters/Dots';
 import PortraitBanner from '@/app/ui/characters/PortraitBanner';
-import HeroSwipe, { HeroPager, type Siblings } from '@/app/ui/characters/HeroSwipe';
+import HeroSwipe, { HeroPager } from '@/app/ui/characters/HeroSwipe';
+import PortraitArt from '@/app/ui/characters/PortraitArt';
+import { backdropOf, isCutout } from '@/app/lib/backdrops';
 import DeleteCharacter from '@/app/ui/characters/DeleteCharacter';
 import Stagger from '@/app/ui/kit/Stagger';
 import SheetSections from '@/app/ui/sheets/SheetNav';
 
 const label = 'text-[0.7rem] tracking-[0.2em] text-bone/50 uppercase';
+
+// The identity card at the top of the sheet; its neighbours on the swipe track are drawn with it too.
+const HERO = `character-card relative flex flex-col overflow-hidden max-md:h-[calc(100svh-env(safe-area-inset-top)-6rem)] max-md:min-h-[30rem] md:grid md:grid-cols-[18rem_1fr] ${panel}`;
+
+// The owner's characters either side of this one, in the Coterie/Pack/Cell's order.
+export type Neighbours = {
+  prev?: { href: string; record: CharacterRecord };
+  next?: { href: string; record: CharacterRecord };
+  index: number;
+  count: number;
+};
+
+/*
+  A neighbour's hero as it waits beside this one on the swipe track: its
+  picture, name and summary laid out exactly as the hero, with stand-ins for
+  its buttons (they do nothing; the card is inert), so when the page arrives
+  nothing moves or appears.
+*/
+function HeroGhost({ record, owner }: { record: CharacterRecord; owner: boolean }) {
+  const c = toCharacter(record);
+  const backdrop = isCutout(c.image.src) ? backdropOf(record.backdrop) : null;
+  return (
+    <div className={`${HERO} md:h-full`}>
+      <span className={`${iconButtonGlass} absolute! top-3 left-3 z-20 md:hidden`}>
+        <MdArrowBack className='size-4' />
+      </span>
+      {owner && (
+        <span className={`${iconButtonGlass} absolute! top-3 right-3 z-20 pointer-fine:opacity-0`}>
+          <MdImage className='size-4' />
+        </span>
+      )}
+      <div className='relative min-h-56 flex-1 overflow-hidden max-md:-mb-20 md:min-h-96'>
+        <div className='absolute inset-0 max-md:mask-[linear-gradient(to_bottom,black_50%,transparent_96%)]'>
+          <PortraitArt src={c.image.src} unoptimized={c.image.unoptimized} name={c.name} backdrop={backdrop} layout='banner' sizes='(max-width: 768px) 100vw, 18rem' preload />
+          <div className='absolute inset-0 max-md:hidden md:bg-linear-to-r md:from-transparent md:to-ink/30' />
+        </div>
+      </div>
+      <div className='relative z-10 flex shrink-0 flex-col gap-3 p-5 md:gap-5 md:p-8'>
+        <div className='flex items-center justify-between gap-3 md:items-start md:gap-4'>
+          <div className='min-w-0'>
+            <p className='text-xs tracking-[0.25em] text-accent uppercase max-md:hidden'>
+              {GAMES[record.game].name} · {factionName(c) || GAMES[record.game].noun.one}
+            </p>
+            <p className='truncate font-display text-3xl leading-tight tracking-tight md:mt-2 md:text-6xl md:leading-none md:whitespace-normal'>{c.name}</p>
+          </div>
+          <FactionMark character={c} className='h-9 max-w-11 shrink-0 text-bone/60 [--knockout:transparent] md:h-12 md:max-w-14' />
+        </div>
+        {record.summary && <p className='max-w-[60ch] leading-relaxed text-pretty text-bone/70 max-md:line-clamp-3 max-md:text-sm'>{record.summary}</p>}
+        <div className='max-md:hidden'>
+          <ProfileList profile={record.sheet.profile} />
+        </div>
+        <div className={`mt-auto flex flex-col gap-3 pt-1 md:flex-row md:pt-2 ${owner ? '' : 'invisible'}`}>
+          <div className='grid grid-cols-[1fr_1fr_auto] gap-2 md:flex md:gap-3'>
+            <span className={buttonPrimary}>
+              <MdEdit className='size-4' /> Edit
+            </span>
+            <span className={buttonGhost}>
+              <GiD10 className='size-4' /> Play
+            </span>
+            <span className={`${buttonGhost} max-md:hidden`}>
+              <MdPictureAsPdf className='size-4' /> PDF
+            </span>
+            <span className={`${buttonGhost} px-3.5`}>
+              <MdMoreHoriz className='size-5' />
+            </span>
+          </div>
+          <div className='h-1.5 md:hidden' />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // One block of the sheet; on phones each is a section of its own (SheetSections).
 function Block({ id, title, children, className = '' }: { id: string; title: string; children: ReactNode; className?: string }) {
@@ -58,6 +132,22 @@ const PROFILE_LABELS: Record<string, string> = {
   resonance: 'Resonance',
 };
 
+// The profile's filled-in fields (concept, chronicle, clan…), beside the name from md up and a section of its own on phones.
+function ProfileList({ profile }: { profile: Record<string, string | undefined> }) {
+  return (
+    <dl className='grid gap-x-8 gap-y-3 sm:grid-cols-2'>
+      {Object.entries(PROFILE_LABELS)
+        .filter(([k]) => profile[k])
+        .map(([k, l]) => (
+          <div key={k}>
+            <dt className={label}>{l}</dt>
+            <dd className='mt-0.5 text-bone/90'>{profile[k]}</dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+
 const TRACK_LABELS: Record<string, [string, number, 'dot' | 'box']> = {
   health: ['Health', 10, 'box'],
   willpower: ['Willpower', 10, 'box'],
@@ -86,12 +176,12 @@ export default function CharacterSheetView({
   actions?: ReactNode;
   editablePortrait?: boolean;
   // The owner's other characters in this game, to swipe to on phones.
-  siblings?: Siblings;
+  siblings?: Neighbours;
 }) {
   const { game, id } = record;
   const c = toCharacter(record);
   const s = record.sheet;
-  const profileRows = Object.entries(PROFILE_LABELS).filter(([k]) => s.profile[k]);
+  const pager = siblings && { prev: siblings.prev?.href, next: siblings.next?.href, index: siblings.index, count: siblings.count };
   const skillRows = Object.entries(SKILLS).map(([group, list]) => [group, list.filter((sk) => s.skills[sk]?.dots)] as const);
   const advantages = s.advantages.filter((a) => a.kind !== 'flaw');
   const flaws = s.advantages.filter((a) => a.kind === 'flaw');
@@ -110,16 +200,7 @@ export default function CharacterSheetView({
     ...(hasLore ? [{ id: 'lore', label: s.bane ? 'Bane' : 'Favor & ban' }] : []),
     { id: 'biography', label: 'Biography' },
   ];
-  const profileList = (
-    <dl className='grid gap-x-8 gap-y-3 sm:grid-cols-2'>
-      {profileRows.map(([k, l]) => (
-        <div key={k}>
-          <dt className={label}>{l}</dt>
-          <dd className='mt-0.5 text-bone/90'>{s.profile[k]}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  const profileList = <ProfileList profile={s.profile} />;
 
   return (
     <div className='flex flex-col gap-2 md:gap-8'>
@@ -137,7 +218,12 @@ export default function CharacterSheetView({
         under the thumb. The game and clan line is left to
         larger screens; the clan symbol beside the name says it.
       */}
-      <HeroSwipe siblings={siblings} className={`character-card relative flex flex-col overflow-hidden max-md:h-[calc(100svh-env(safe-area-inset-top)-6rem)] max-md:min-h-[30rem] md:grid md:grid-cols-[18rem_1fr] ${panel}`}>
+      <HeroSwipe
+        key={id}
+        siblings={pager}
+        ghosts={siblings && { prev: siblings.prev && <HeroGhost record={siblings.prev.record} owner={editablePortrait} />, next: siblings.next && <HeroGhost record={siblings.next.record} owner={editablePortrait} /> }}
+        className={HERO}
+      >
         {/* On phones a banner, cropped to the head and shoulders; a cut-out figure can stand in a setting. */}
         <Link href={back.href} aria-label={back.label} className={`${iconButtonGlass} absolute! top-3 left-3 z-20 md:hidden`}>
           <MdArrowBack aria-hidden className='size-4' />
@@ -165,7 +251,7 @@ export default function CharacterSheetView({
           {(actions || siblings) && (
             <div className='mt-auto flex flex-col gap-3 pt-1 md:flex-row md:flex-wrap md:items-center md:justify-between md:pt-2'>
               {actions && <div className='grid grid-cols-[1fr_1fr_auto] gap-2 md:flex md:flex-wrap md:gap-3'>{actions}</div>}
-              <HeroPager siblings={siblings} />
+              <HeroPager siblings={pager} />
             </div>
           )}
         </div>

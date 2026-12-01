@@ -44,9 +44,9 @@ const sampleActions = (
 );
 
 // A starter as if it were saved, for the sheet and play views.
-function sampleRecord(game: 'vampire' | 'werewolf' | 'hunter', backdrop: string | null = null): CharacterRecord {
-  const s = { vampire: VAMPIRES, werewolf: WEREWOLVES, hunter: HUNTERS }[game][0];
-  return { id: 'sample', user_id: 'sample', game, name: s.name, faction: s.faction, portrait: s.portrait, backdrop, summary: s.summary, status: 'finished', sheet: s.sheet, starter_key: s.key, created_at: '', updated_at: '' };
+function sampleRecord(game: 'vampire' | 'werewolf' | 'hunter', backdrop: string | null = null, i = 0): CharacterRecord {
+  const s = { vampire: VAMPIRES, werewolf: WEREWOLVES, hunter: HUNTERS }[game][i];
+  return { id: i ? `sample-${i}` : 'sample', user_id: 'sample', game, name: s.name, faction: s.faction, portrait: s.portrait, backdrop, summary: s.summary, status: 'finished', sheet: s.sheet, starter_key: s.key, created_at: '', updated_at: '' };
 }
 
 export const metadata: Metadata = { title: 'Capture', robots: { index: false } };
@@ -65,7 +65,7 @@ const VIEWS = ['overview', 'dice', 'guided', 'classic', 'roller', 'scene', 'shee
 export default async function Capture({ params, searchParams }: PageProps<'/capture/[game]/[view]'>) {
   if (process.env.NODE_ENV === 'production') notFound();
   const { game, view } = await params;
-  const { mode, backdrop, edit } = await searchParams;
+  const { mode, backdrop, edit, i: at } = await searchParams;
   if (!isGame(game) || !VIEWS.includes(view as (typeof VIEWS)[number])) notFound();
   const characters = CHARACTERS.filter((c) => c.game === game);
 
@@ -97,7 +97,14 @@ export default async function Capture({ params, searchParams }: PageProps<'/capt
   else if (view === 'dice')
     body = <DicePage game={game} />;
   else if (view === 'guided') body = <GuidedLoader game={game} />;
-  else if (view === 'sheet') body = <CharacterSheetView record={sampleRecord(game, typeof backdrop === 'string' ? backdrop : null)} editablePortrait={edit === '1'} siblings={{ index: 1, count: 3 }} back={{ href: '#', label: `All ${GAMES[game].noun.many}` }} actions={edit === '1' ? sampleActions : undefined} />;
+  else if (view === 'sheet') {
+    // ?i= picks the starter; the others wait either side, to swipe to.
+    const count = 3;
+    const i = Math.min(count - 1, Math.max(0, Number(at) || 0));
+    const query = (n: number) => `/capture/${game}/sheet?i=${n}${edit === '1' ? '&edit=1' : ''}${mode === 'light' ? '&mode=light' : ''}`;
+    const near = (n: number) => (n >= 0 && n < count ? { href: query(n), record: sampleRecord(game, null, n) } : undefined);
+    body = <CharacterSheetView record={sampleRecord(game, typeof backdrop === 'string' ? backdrop : null, i)} editablePortrait={edit === '1'} siblings={{ prev: near(i - 1), next: near(i + 1), index: i, count }} back={{ href: '#', label: `All ${GAMES[game].noun.many}` }} actions={edit === '1' ? sampleActions : undefined} />;
+  }
   else if (view === 'roster') {
     // The game's starters as the Coterie/Pack/Cell lists them, the last a draft.
     const starters = { vampire: VAMPIRES, werewolf: WEREWOLVES, hunter: HUNTERS }[game];

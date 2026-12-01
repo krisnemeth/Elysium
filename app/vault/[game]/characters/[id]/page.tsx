@@ -23,8 +23,8 @@ export default async function CharacterPage({ params }: PageProps<'/vault/[game]
   // Swiping the hero moves through the list in the Coterie/Pack/Cell's order.
   const list = await getCharacters(game);
   const index = list.findIndex((c) => c.id === id);
-  const href = (i: number) => (list[i] ? `/vault/${game}/characters/${list[i].id}` : undefined);
-  const siblings = index < 0 ? undefined : { prev: href(index - 1), next: href(index + 1), index, count: list.length };
+  const at = (i: number) => (list[i] ? { href: `/vault/${game}/characters/${list[i].id}`, record: list[i] } : undefined);
+  const siblings = index < 0 ? undefined : { prev: at(index - 1), next: at(index + 1), index, count: list.length };
 
   return (
     <CharacterSheetView
