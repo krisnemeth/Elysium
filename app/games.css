@@ -500,23 +500,11 @@
 
 /* ------------------------------------------------------------ character cards */
 
-/* Vampire cards carry both looks; the theme picks one. */
-.vtm-neon { display: none; }
-:root[data-theme='light'] .vtm-neon { display: block; }
-:root[data-theme='light'] .vtm-masq { display: none; }
-
-/* Masquerade: a pointed (lancet) arch, stretched to the window's box. */
-.gothic-arch {
-  --arch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100V36C0 16 26 5 50 0C74 5 100 16 100 36V100Z'/%3E%3C/svg%3E");
-  mask: var(--arch) center / 100% 100% no-repeat;
-  -webkit-mask: var(--arch) center / 100% 100% no-repeat;
-}
-
-/* Masquerade card: the card's own top follows a pointed arch. */
-.gothic-arch-outer {
-  --arch-outer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 500' preserveAspectRatio='none'%3E%3Cpath d='M0 500V200C0 95 120 30 200 3C280 30 400 95 400 200V500Z'/%3E%3C/svg%3E");
-  mask: var(--arch-outer) center / 100% 100% no-repeat;
-  -webkit-mask: var(--arch-outer) center / 100% 100% no-repeat;
+/* A character's hero and the roster list are the same in every game; the
+   Cell's keep the manila edge of its old case files. Important, as
+   Hunter's solid panels set their own border above. */
+[data-game='hunter'] .character-card {
+  border-color: rgb(179 141 85 / 0.5) !important;
 }
 
 /* Settings → Simple frames: plain hairline borders instead of each theme's

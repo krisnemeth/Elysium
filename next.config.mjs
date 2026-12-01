@@ -14,10 +14,12 @@ const nextConfig = {
   // The old Vampire-only dashboard moved into the cross-game vault.
   async redirects() {
     return [
-      { source: '/dashboard', destination: '/vault/vampire', permanent: true },
+      { source: '/dashboard', destination: '/vault/vampire/characters', permanent: true },
       { source: '/dashboard/characters', destination: '/vault/vampire/characters', permanent: true },
       { source: '/dashboard/dice', destination: '/vault/vampire/dice', permanent: true },
       { source: '/dashboard/sheets/:path*', destination: '/vault/new', permanent: true },
+      // A game opens on its Coterie, Pack or Cell; its own home page (app/vault/[game]/page.tsx) is kept, unlinked, for now.
+      { source: '/vault/:game(vampire|werewolf|hunter)', destination: '/vault/:game/characters', permanent: false },
       // Loresheets, Friends and Settings are one page each, across all three games.
       { source: '/vault/:game(vampire|werewolf|hunter)/loresheets', destination: '/vault/loresheets?game=:game', permanent: false },
       { source: '/vault/:game(vampire|werewolf|hunter)/loresheets/:id', destination: '/vault/loresheets/:id', permanent: false },

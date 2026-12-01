@@ -13,6 +13,8 @@ export type Character = {
   // Uploaded portraits are already sized in the browser, so they skip next/image optimisation.
   image: { src: string; width: number; height: number; unoptimized?: boolean };
   description: string;
+  // A setting behind a cut-out figure (app/lib/backdrops.ts).
+  backdrop?: string | null;
 };
 
 export const CHARACTERS: Character[] = [

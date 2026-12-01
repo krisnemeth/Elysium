@@ -1,8 +1,8 @@
 'use client';
 
-import { createContext, use, useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
+import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MdChevronLeft, MdChevronRight, MdExpandMore } from 'react-icons/md';
-import { haptic } from '@/app/lib/haptics';
+import { useSwipe } from '@/app/lib/use-swipe';
 import { iconButtonGlass } from '@/app/ui/kit/styles';
 
 // phoneOnly: a section that only exists on phones (elsewhere its content sits in the page's header).
@@ -26,8 +26,6 @@ const stepButton = `${iconButtonGlass} size-10! shrink-0 disabled:pointer-events
   0.5rem gap and a 1rem margin at the foot.
 */
 const SECTION_MIN_HEIGHT = 'calc(100svh - max(0.5rem, env(safe-area-inset-top)) - 9.875rem)';
-
-const OWN_GESTURES = '[role=slider], input, textarea, select, [data-own-swipe]';
 
 /*
   A sheet's sections with sticky tabs. From tablets up it's one long page: the
@@ -134,48 +132,10 @@ export default function SheetSections({ sections, children, tabsOnPhones = false
     if (next) show(next.id);
   };
 
-  const drag = useRef<{ x: number; y: number; axis: 'x' | 'y' | null; dx: number; lastX: number; lastT: number; v: number } | null>(null);
-  const onTouchStart = (e: TouchEvent) => {
-    const t = e.target as Element;
-    const touch = e.touches[0];
-    drag.current =
-      phone && e.touches.length === 1 && !t.closest(OWN_GESTURES)
-        ? { x: touch.clientX, y: touch.clientY, axis: null, dx: 0, lastX: touch.clientX, lastT: e.timeStamp, v: 0 }
-        : null;
-  };
-  const onTouchMove = (e: TouchEvent) => {
-    const d = drag.current;
-    if (!d) return;
-    const touch = e.touches[0];
-    const dx = touch.clientX - d.x;
-    const dy = touch.clientY - d.y;
-    if (!d.axis) {
-      if (Math.hypot(dx, dy) < 10) return;
-      d.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
-      if (d.axis === 'y') {
-        drag.current = null;
-        return;
-      }
-    }
-    const dt = e.timeStamp - d.lastT;
-    if (dt > 0) d.v = (touch.clientX - d.lastX) / dt;
-    d.lastX = touch.clientX;
-    d.lastT = e.timeStamp;
-    d.dx = dx;
-  };
-  // A swipe past a fifth of the width, or a flick, moves one section.
-  const onTouchEnd = () => {
-    const d = drag.current;
-    drag.current = null;
-    const el = body.current;
-    if (!d || d.axis !== 'x' || !el) return;
-    const by = d.dx < 0 ? 1 : -1;
-    const flick = Math.abs(d.v) > 0.35 && Math.abs(d.dx) > 24 && Math.sign(d.v) === Math.sign(d.dx);
-    if (sections[index + by] && (Math.abs(d.dx) > el.offsetWidth * 0.2 || flick)) {
-      haptic('select');
-      step(by);
-    }
-  };
+  const swipe = useSwipe((by) => {
+    if (!sections[index + by]) return false;
+    step(by);
+  }, phone);
 
   return (
     <>
@@ -262,10 +222,7 @@ export default function SheetSections({ sections, children, tabsOnPhones = false
           ref={body}
           data-sheet-sections
           className='max-md:[touch-action:pan-y_pinch-zoom]'
-          onTouchStart={onTouchStart}
-          onTouchMove={onTouchMove}
-          onTouchEnd={onTouchEnd}
-          onTouchCancel={onTouchEnd}
+          {...swipe}
         >
           {children}
         </div>

@@ -24,7 +24,7 @@ export default function GameCard({ game, count, children }: { game: Game; count:
           sizes='9rem'
           className='absolute top-0 -right-2 -z-10 w-32 opacity-70 [mask-image:linear-gradient(to_left,black_40%,transparent)]'
         />
-        <Link href={gamePath(game)} aria-label={`Enter ${title}`} className='group self-start rounded-md after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent'>
+        <Link href={gamePath(game, '/characters')} aria-label={`Enter ${title}`} className='group self-start rounded-md after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent'>
           <Logo aria-hidden className='h-10 w-auto text-bone transition-colors group-hover:text-accent' />
         </Link>
         <div className='flex items-center'>

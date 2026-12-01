@@ -11,6 +11,7 @@ import { buttonGhost, buttonPrimary, iconButtonGlass, panel } from '@/app/ui/kit
 import { FactionMark, factionName } from '@/app/ui/game/FactionMark';
 import Dots from '@/app/ui/characters/Dots';
 import PortraitBanner from '@/app/ui/characters/PortraitBanner';
+import HeroSwipe, { HeroPager, type Siblings } from '@/app/ui/characters/HeroSwipe';
 import DeleteCharacter from '@/app/ui/characters/DeleteCharacter';
 import Stagger from '@/app/ui/kit/Stagger';
 import SheetSections from '@/app/ui/sheets/SheetNav';
@@ -78,11 +79,14 @@ export default function CharacterSheetView({
   back,
   actions,
   editablePortrait = false,
+  siblings,
 }: {
   record: CharacterRecord;
   back: { href: string; label: string };
   actions?: ReactNode;
   editablePortrait?: boolean;
+  // The owner's other characters in this game, to swipe to on phones.
+  siblings?: Siblings;
 }) {
   const { game, id } = record;
   const c = toCharacter(record);
@@ -133,7 +137,7 @@ export default function CharacterSheetView({
         under the thumb. The game and clan line is left to
         larger screens; the clan symbol beside the name says it.
       */}
-      <header className={`relative flex flex-col overflow-hidden max-md:h-[calc(100svh-env(safe-area-inset-top)-6rem)] max-md:min-h-[30rem] md:grid md:grid-cols-[18rem_1fr] ${panel}`}>
+      <HeroSwipe siblings={siblings} className={`character-card relative flex flex-col overflow-hidden max-md:h-[calc(100svh-env(safe-area-inset-top)-6rem)] max-md:min-h-[30rem] md:grid md:grid-cols-[18rem_1fr] ${panel}`}>
         {/* On phones a banner, cropped to the head and shoulders; a cut-out figure can stand in a setting. */}
         <Link href={back.href} aria-label={back.label} className={`${iconButtonGlass} absolute! top-3 left-3 z-20 md:hidden`}>
           <MdArrowBack aria-hidden className='size-4' />
@@ -157,9 +161,15 @@ export default function CharacterSheetView({
           {/* On phones the profile is a section of its own. */}
           <div className='max-md:hidden'>{profileList}</div>
           {/* Phones: one row, the main two sharing it and an icon for the rest. */}
-          {actions && <div className='mt-auto grid grid-cols-[1fr_1fr_auto] gap-2 pt-1 md:flex md:flex-wrap md:gap-3 md:pt-2'>{actions}</div>}
+          {/* The pager sits at the foot, clear of the picture: dots under the buttons on phones, arrows beside them from md up. */}
+          {(actions || siblings) && (
+            <div className='mt-auto flex flex-col gap-3 pt-1 md:flex-row md:flex-wrap md:items-center md:justify-between md:pt-2'>
+              {actions && <div className='grid grid-cols-[1fr_1fr_auto] gap-2 md:flex md:flex-wrap md:gap-3'>{actions}</div>}
+              <HeroPager siblings={siblings} />
+            </div>
+          )}
         </div>
-      </header>
+      </HeroSwipe>
 
       <SheetSections sections={sections}>
       <Stagger className='grid gap-5 lg:grid-cols-2'>

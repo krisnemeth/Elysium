@@ -43,6 +43,7 @@ export function toCharacter(row: CharacterRecord): Character {
       unoptimized: isUploadedPortrait(row.portrait),
     },
     description: row.summary ?? '',
+    backdrop: row.backdrop,
   };
 }
 

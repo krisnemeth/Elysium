@@ -14,7 +14,6 @@ const GAME_ICON = { vampire: GiBatWing, werewolf: GiWolfHowl, hunter: GiCrossbow
 const groupName = (game: Game) => GAMES[game].noun.group[0].toUpperCase() + GAMES[game].noun.group.slice(1);
 
 const linksFor = (game: Game) => [
-  { name: GAMES[game].name, href: gamePath(game), icon: GAME_ICON[game] },
   { name: groupName(game), href: gamePath(game, '/characters'), icon: GiVampireCape },
   { name: 'Loresheets', href: `/vault/loresheets?game=${game}`, icon: GiScrollUnfurled },
   { name: 'Dice', href: gamePath(game, '/dice'), icon: GiD10 },
@@ -124,7 +123,7 @@ export function GameSwitcher({ game, compact = false }: { game?: Game; compact?:
         return (
           <li key={g}>
             <Link
-              href={gamePath(g)}
+              href={gamePath(g, '/characters')}
               data-tint={g}
               title={GAMES[g].title}
               aria-current={g === game ? 'true' : undefined}

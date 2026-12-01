@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { GiD10 } from 'react-icons/gi';
 import { MdEdit, MdPictureAsPdf } from 'react-icons/md';
-import { getCharacter } from '@/app/lib/data/characters';
+import { getCharacter, getCharacters } from '@/app/lib/data/characters';
 import { GAMES, isGame } from '@/app/lib/games';
 import { buttonGhost, buttonPrimary } from '@/app/ui/kit/styles';
 import CharacterSheetView from '@/app/ui/characters/CharacterSheetView';
@@ -20,12 +20,18 @@ export default async function CharacterPage({ params }: PageProps<'/vault/[game]
   if (!isGame(game)) notFound();
   const record = await getCharacter(id);
   if (!record || record.game !== game) notFound();
+  // Swiping the hero moves through the list in the Coterie/Pack/Cell's order.
+  const list = await getCharacters(game);
+  const index = list.findIndex((c) => c.id === id);
+  const href = (i: number) => (list[i] ? `/vault/${game}/characters/${list[i].id}` : undefined);
+  const siblings = index < 0 ? undefined : { prev: href(index - 1), next: href(index + 1), index, count: list.length };
 
   return (
     <CharacterSheetView
       record={record}
       back={{ href: `/vault/${game}/characters`, label: `All ${GAMES[game].noun.many}` }}
       editablePortrait
+      siblings={siblings}
       actions={
         <>
           <Link href={`/vault/${game}/characters/${id}/edit`} className={buttonPrimary}>
