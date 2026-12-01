@@ -12,8 +12,11 @@ export type Siblings = { prev?: string; next?: string; index: number; count: num
 
 // The space between the card and its neighbours on the track (and the phone page's side margin, so a neighbour waits just off screen).
 const GAP = 16;
-// A sideways trackpad swipe this far (in wheel pixels) moves one character.
-const WHEEL_STEP = 140;
+// Trackpads: a gesture is sideways only once it has gone this far (wheel pixels) mostly sideways; the card then moves this many times the fingers, and this far (wheel pixels) moves one character.
+const WHEEL_DECIDE = 8;
+const WHEEL_GAIN = 2;
+const WHEEL_STEP = 48;
+// The quiet that ends a gesture (its momentum included).
 const WHEEL_SETTLE_MS = 160;
 const SLIDE_MS = 340;
 const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
@@ -114,27 +117,39 @@ export default function HeroSwipe({
 
   const swipe = useSwipe((by) => step(by), on, { onDrag: follow, onCancel: settle });
 
-  // Trackpads: a sideways two-finger swipe drags the track; taking it (preventDefault) also stops the browser reading it as Back/Forward.
+  // Trackpads: a sideways two-finger swipe drags the track; taking it (preventDefault) also stops the browser reading it as Back/Forward. Each gesture is decided once: a scroll that starts with a little sideways drift stays a scroll and never moves the card.
   useEffect(() => {
     const el = track.current;
     if (!el || !on) return;
-    let sum = 0;
+    let x = 0;
+    let y = 0;
+    let axis: 'x' | 'y' | null = null;
     let spent = false;
     let quiet: ReturnType<typeof setTimeout> | undefined;
+    const end = () => {
+      if (axis === 'x' && !spent) live.current.settle();
+      x = y = 0;
+      axis = null;
+      spent = false;
+    };
     const onWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || e.ctrlKey) return;
-      if ((e.target as Element).closest('[data-own-swipe]')) return;
-      e.preventDefault();
+      if (e.ctrlKey || (e.target as Element).closest('[data-own-swipe]')) return;
       clearTimeout(quiet);
-      quiet = setTimeout(() => {
-        if (!spent) live.current.settle();
-        sum = 0;
-        spent = false;
-      }, WHEEL_SETTLE_MS);
+      quiet = setTimeout(end, WHEEL_SETTLE_MS);
+      if (axis === 'y') return;
+      x += e.deltaX;
+      y += e.deltaY;
+      if (!axis) {
+        // Hold back sideways movement while deciding, so the browser doesn't start Back/Forward.
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) e.preventDefault();
+        if (Math.hypot(x, y) < WHEEL_DECIDE) return;
+        axis = Math.abs(x) > Math.abs(y) * 1.5 ? 'x' : 'y';
+        if (axis === 'y') return;
+      }
+      e.preventDefault();
       if (spent) return;
-      sum += e.deltaX;
-      if (Math.abs(sum) >= WHEEL_STEP && live.current.step(sum > 0 ? 1 : -1)) spent = true;
-      else live.current.follow(-sum);
+      if (Math.abs(x) >= WHEEL_STEP && live.current.step(x > 0 ? 1 : -1)) spent = true;
+      else live.current.follow(-x * WHEEL_GAIN);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => {

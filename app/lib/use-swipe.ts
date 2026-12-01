@@ -38,8 +38,9 @@ export function useSwipe(
     const dx = touch.clientX - d.x;
     const dy = touch.clientY - d.y;
     if (!d.axis) {
-      if (Math.hypot(dx, dy) < 10) return;
-      d.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+      // Decided once, and only a clearly sideways drag is ours: a scroll that wobbles at its start stays a scroll.
+      if (Math.hypot(dx, dy) < 12) return;
+      d.axis = Math.abs(dx) > Math.abs(dy) * 1.5 ? 'x' : 'y';
       if (d.axis === 'y') {
         drag.current = null;
         return;
