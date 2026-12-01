@@ -17,8 +17,6 @@ const WHEEL_STEP = 140;
 const WHEEL_SETTLE_MS = 160;
 const SLIDE_MS = 340;
 const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
-// Past the first or last character the card gives a little, then springs back.
-const EDGE_RESISTANCE = 0.25;
 
 const Step = createContext<(by: 1 | -1) => boolean>(() => false);
 
@@ -79,10 +77,11 @@ export default function HeroSwipe({
     };
     el.addEventListener('transitionend', done, { once: true });
   };
-  // Follow a drag, giving way only a little where there's no one to come in.
+  // Follow a drag; where there's no one to come in (the first or last), the card stays put.
   const follow = (dx: number) => {
     if (busy.current || still()) return;
-    move((dx < 0 ? next : prev) ? dx : dx * EDGE_RESISTANCE);
+    if ((dx < 0 ? next : prev) || dx === 0) move(dx);
+    else if (track.current?.dataset.moving !== undefined) move(0);
   };
   // Slide one character over (+1 next, -1 previous), then open them.
   const step = (by: 1 | -1) => {
