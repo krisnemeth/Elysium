@@ -1,15 +1,18 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { isGame } from '@/app/lib/games';
+import { GAMES, isGame } from '@/app/lib/games';
 import { getCharacters, toCharacter } from '@/app/lib/data/characters';
 import { getLoresheets } from '@/app/lib/data/loresheets';
 import VampireOverview from '@/app/ui/game/vampire/Overview';
 import WerewolfOverview from '@/app/ui/game/werewolf/Overview';
 import HunterOverview from '@/app/ui/game/hunter/Overview';
 
-export const metadata: Metadata = { title: 'Overview' };
+export async function generateMetadata({ params }: PageProps<'/vault/[game]'>): Promise<Metadata> {
+  const { game } = await params;
+  return { title: isGame(game) ? GAMES[game].name : undefined };
+}
 
-export default async function Overview({ params }: PageProps<'/vault/[game]'>) {
+export default async function GameHome({ params }: PageProps<'/vault/[game]'>) {
   const { game } = await params;
   if (!isGame(game)) notFound();
   const characters = (await getCharacters(game)).map(toCharacter);

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { MdArrowOutward, MdClose, MdMenu } from 'react-icons/md';
 import { signOut } from '@/app/lib/actions/auth';
@@ -46,6 +47,8 @@ export default function SiteIsland({
   useIsland({ open: expanded, onEscape: closeAll, onBreakpoint: closeAll, trigger: menuButton });
 
   // Never repeat a destination the buttons already offer (the call to action, Log in).
+  // Nor offer the page you're on (Sign up on sign-up, Log in on login).
+  const pathname = usePathname();
   const ctaHref = signedIn ? '/vault' : '/signup';
   const sections = allSections.filter((s) => s.href !== ctaHref && s.href !== '/login');
 
@@ -125,7 +128,7 @@ export default function SiteIsland({
 
           {/* Everything sits on the right: links, theme, account, call to action. */}
           <div className='flex items-center gap-1'>
-            <ul className='mr-3 hidden items-center gap-6 text-sm text-bone/70 md:flex'>
+            <ul className='mr-3 hidden items-center gap-6 text-sm text-bone/70 lg:flex'>
               {sections.map(({ href, label }) => {
                 const isHash = href.startsWith('#');
                 if (isHash) hashIndex++;
@@ -149,26 +152,26 @@ export default function SiteIsland({
                 );
               })}
             </ul>
-            <div className='hidden items-center md:flex'>
+            <div className='hidden items-center lg:flex'>
               {signedIn ? (
                 <form action={signOut}>
                   <button className={quiet}>Log out</button>
                 </form>
-              ) : (
+              ) : pathname !== '/login' && (
                 <Link href='/login' className={quiet}>
                   Log in
                 </Link>
               )}
             </div>
-            <Link
+            {pathname !== ctaHref && <Link
               href={ctaHref}
               onClick={closeAll}
               data-site-cta
-              className={`group inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white shadow-[0_0_1.5rem_-0.5rem_var(--accent)] transition duration-300 hover:brightness-110 active:scale-[0.98] ${focus}`}
+              className={`group inline-flex items-center gap-1.5 rounded-lg border border-accent/55 bg-black/35 px-4 py-2 text-sm font-semibold text-bone shadow-[0_0_1.75rem_-0.4rem_var(--accent),inset_0_0_1.25rem_-0.75rem_var(--accent)] backdrop-blur-[10px] transition duration-300 hover:border-accent/85 hover:bg-accent/10 active:scale-[0.98] ${focus}`}
             >
               {signedIn ? 'Your vault' : 'Sign up'}
               <MdArrowOutward aria-hidden className='transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5' />
-            </Link>
+            </Link>}
             <button
               ref={menuButton}
               type='button'
@@ -176,15 +179,15 @@ export default function SiteIsland({
               aria-expanded={menu}
               aria-controls='site-menu'
               onClick={() => setMenu((m) => !m)}
-              className={`ml-1 grid size-9 place-items-center rounded-xl text-bone/80 transition-colors hover:bg-bone/[0.06] md:hidden ${focus}`}
+              className={`ml-1 grid size-9 place-items-center rounded-xl text-bone/80 transition-colors hover:bg-bone/[0.06] lg:hidden ${focus}`}
             >
               {menu ? <MdClose aria-hidden className='size-6' /> : <MdMenu aria-hidden className='size-6' />}
             </button>
           </div>
         </nav>
 
-        {/* Phone menu: grows the pill itself. */}
-        <IslandSection open={menu} id='site-menu' className='md:hidden'>
+        {/* Phone and tablet menu (below lg, where the links don't fit): grows the pill itself. */}
+        <IslandSection open={menu} id='site-menu' className='lg:hidden'>
           <div className='flex flex-col gap-1 border-t border-bone/10 px-1 pt-2 pb-3'>
             {sections.map(({ href, label }) => (
               <a key={href} href={href} onClick={(e) => (href.startsWith('#') ? onSectionClick(e, href) : closeAll())} className='rounded-xl px-3 py-3.5 text-base text-bone/85 hover:bg-bone/[0.06]'>
@@ -196,7 +199,7 @@ export default function SiteIsland({
                 <form action={signOut}>
                   <button className={quiet}>Log out</button>
                 </form>
-              ) : (
+              ) : pathname !== '/login' && (
                 <Link href='/login' onClick={closeAll} className={quiet}>
                   Log in
                 </Link>

@@ -10,6 +10,7 @@ import { setCharacterStatus } from '@/app/lib/actions/characters';
 import { buttonGhost } from '@/app/ui/kit/styles';
 import PortraitPicker from '@/app/ui/characters/PortraitPicker';
 import { SheetProvider } from './SheetContext';
+import { TabsEnd } from './SheetNav';
 import SaveStatus from './SaveStatus';
 import { useCharacterSave } from './useCharacterSave';
 
@@ -48,14 +49,17 @@ export default function CharacterEditor({
     if (!result.ok) setStatus(status);
   };
 
+  const saved = id ? 'All changes saved' : 'Start typing to create this character';
   return (
     <SheetProvider value={{ sheet, update }}>
-      <div className='sticky top-36 z-30 -mx-1 mb-2 flex flex-wrap items-center justify-end gap-2 md:top-20'>
+      {/* Phones: only the tabs stay pinned, with the save status at their end; these actions scroll away with the page's top. */}
+      <div className='-mx-1 mb-2 flex flex-wrap items-center gap-2 md:sticky md:top-20 md:z-30 md:justify-end'>
         <SaveStatus
-          className='mr-auto'
+          // Until it's saved, the hint stays in words on phones too.
+          className={id ? 'mr-auto max-md:hidden' : 'mr-auto'}
           state={state}
           error={error}
-          saved={id ? 'All changes saved' : 'Start typing to create this character'}
+          saved={saved}
           onRetry={() => void retry()}
         />
         {id && (
@@ -72,7 +76,7 @@ export default function CharacterEditor({
           </>
         )}
       </div>
-      {children}
+      <TabsEnd value={<SaveStatus compact state={state} error={error} saved={saved} onRetry={() => void retry()} />}>{children}</TabsEnd>
       {/* The portrait comes last, after the rest of the sheet. */}
       <section aria-label='Portrait' className='mt-8'>
         <PortraitPicker id={id} ensureId={ensureId} game={game} name={sheet.profile.name ?? ''} src={portrait ?? GAMES[game].figure.src} />

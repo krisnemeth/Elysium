@@ -146,7 +146,6 @@ export default function GuidedCreation({ game }: { game: Game }) {
   const [portrait, setPortraitBlob] = useState<{ blob: Blob; url: string } | null>(null);
   const [portraitError, setPortraitError] = useState('');
   const source = usePortraitSource({
-    game,
     onReady: (blob) => {
       if (portrait) URL.revokeObjectURL(portrait.url);
       setPortraitError('');
@@ -501,7 +500,8 @@ export default function GuidedCreation({ game }: { game: Game }) {
                   onClick={() => go(i)}
                   aria-current={i === step ? 'step' : undefined}
                   aria-label={`${TITLES[s]}${i < step ? ' (done)' : ''}`}
-                  className={clsx('block h-1.5 w-full rounded-full transition-colors', i < step ? 'bg-accent' : i === step ? 'bg-accent/60' : 'bg-bone/15')}
+                  // Hit areas 28px tall that meet across the 6px gaps.
+                  className={clsx('tap relative block h-1.5 w-full rounded-full transition-colors [--tap-h:28px] [--tap-w:calc(100%+0.375rem)]', i < step ? 'bg-accent' : i === step ? 'bg-accent/60' : 'bg-bone/15')}
                 />
               </li>
             ))}
@@ -529,7 +529,8 @@ export default function GuidedCreation({ game }: { game: Game }) {
         )}
         {error && <p role='alert' className='text-sm text-accent'>{error}</p>}
 
-        <footer className='flex items-center justify-between gap-3 border-t border-bone/10 pt-4'>
+        {/* On phones it stays at the bottom of the screen while the step scrolls. */}
+        <footer className='flex items-center justify-between gap-3 border-t border-bone/10 pt-4 max-md:sticky max-md:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-md:z-20 max-md:-mx-2 max-md:rounded-xl max-md:border max-md:border-bone/10 max-md:bg-ink/85 max-md:p-2 max-md:shadow-[0_-1rem_2rem_-1rem_rgb(0_0_0/0.8)] max-md:backdrop-blur-xl'>
           <button type='button' onClick={() => go(step - 1)} disabled={step === 0} className={buttonGhost}>
             <MdArrowBack aria-hidden /> Back
           </button>
@@ -540,7 +541,7 @@ export default function GuidedCreation({ game }: { game: Game }) {
               setShown([]);
               setState({ w: start(game), step: 0 });
             }}
-            className='text-xs text-bone/45 underline-offset-2 hover:text-bone hover:underline'
+            className='tap relative [--tap-h:32px] text-xs text-bone/45 underline-offset-2 hover:text-bone hover:underline'
           >
             Start over
           </button>

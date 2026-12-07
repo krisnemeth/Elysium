@@ -43,7 +43,7 @@ export default function GamesSection({ glow }: { glow: string }) {
               const face = FACES[g];
               const tone = { vampire: 'lc-glow-v', werewolf: 'lc-glow-w', hunter: 'lc-glow-h' }[g];
               return (
-                <Link key={g} href={gamePath(g)} data-game={g} aria-label={`Enter ${title}`} className={`lc-b-card lc-in lc-in-wipe ${tone}`} style={at(i + 3)}>
+                <Link key={g} href={gamePath(g, '/characters')} data-game={g} aria-label={`Enter ${title}`} className={`lc-b-card lc-in lc-in-wipe ${tone}`} style={at(i + 3)}>
                   <Image src={face.scene} alt='' fill sizes='(max-width: 1248px) 33vw, 400px' className='lc-b-card-scene' />
                   <Image src={face.src} alt='' width={face.width} height={face.height} sizes='(max-width: 1248px) 40vw, 480px' className='lc-b-card-face' />
                   <Here>Your game</Here>

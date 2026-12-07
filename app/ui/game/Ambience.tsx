@@ -204,8 +204,27 @@ function Hunter() {
   );
 }
 
+/*
+  Touch screens: the scene's top and foot fade into the page's own colour,
+  as the landing's cover does, so it meets the phone's status bar and the
+  area behind Safari's toolbar (both that colour, never the scene) without
+  a seam (plans/ios-safari-edges.md). Desktop shows the scene to its edges.
+*/
+function EdgeFades() {
+  return (
+    <div aria-hidden className={`${fixed} hidden [@media(hover:none)]:block`}>
+      <div className='absolute inset-x-0 top-0 h-40 bg-linear-to-b from-(--page-bg) from-15% via-[color-mix(in_srgb,var(--page-bg)_55%,transparent)] to-transparent' />
+      <div className='absolute inset-x-0 bottom-0 h-44 bg-linear-to-t from-(--page-bg) from-10% via-[color-mix(in_srgb,var(--page-bg)_60%,transparent)] to-transparent' />
+    </div>
+  );
+}
+
 export default function Ambience({ game }: { game: Game }) {
-  if (game === 'werewolf') return <Werewolf />;
-  if (game === 'hunter') return <Hunter />;
-  return <Vampire />;
+  const Scene = game === 'werewolf' ? Werewolf : game === 'hunter' ? Hunter : Vampire;
+  return (
+    <>
+      <Scene />
+      <EdgeFades />
+    </>
+  );
 }

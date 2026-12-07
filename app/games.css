@@ -13,7 +13,8 @@
   /* Moonlit forest */
   --ink: #0a110e;
   --color-bone: #e3e9df;
-  --accent: #e0562e;
+  --accent: #7fb894;
+  --on-accent: #0a110e;
   --accent-deep: #1d3a2a;
   --font-cormorant: var(--font-cinzel);
 }
@@ -21,7 +22,7 @@
   /* The cave */
   --ink: #16110c;
   --color-bone: #efe5d3;
-  --accent: #ef8a3c;
+  --accent: #7fb894;
   --accent-deep: #4d2f17;
 }
 
@@ -215,6 +216,39 @@
     var(--frame-bottom) bottom left / var(--frame-bottom-tile) repeat-x;
 }
 
+/*
+  The top bar on phones (TopBar.tsx, .frame-bar): each theme's own frame,
+  slimmed to fit a 56px bar, and kept inside its box so every game's bar is
+  the same size. The rendered rims are drawn at half width; their outer
+  edge is transparent where the material is round, so the panel's glass
+  stops inside the border rather than showing past the pipe or bark.
+  Masquerade's ornamented corners and outer rule move onto the edge.
+*/
+:root[data-theme='dark'] [data-game='werewolf'] .frame.frame-bar,
+:root:not([data-theme]) [data-game='werewolf'] .frame.frame-bar,
+:root[data-theme='light'] [data-game='werewolf'] .frame.frame-bar,
+:root[data-theme='dark'] [data-game='hunter'] .frame.frame-bar,
+:root:not([data-theme]) [data-game='hunter'] .frame.frame-bar {
+  border-width: 8px;
+  border-image: var(--frame-rim) 32 / 8px round;
+  background-clip: padding-box;
+  /* The glass's blur would fill the whole box, past a rim's rounded corners. */
+  backdrop-filter: none;
+  background-color: color-mix(in oklab, var(--ink) 94%, transparent);
+  box-shadow: inset 0 0 0.75rem rgb(0 0 0 / 0.6);
+  padding-inline: 0.5rem;
+}
+:root[data-theme='dark'] [data-game='vampire'] .frame.frame-bar,
+:root:not([data-theme]) [data-game='vampire'] .frame.frame-bar {
+  outline-offset: -5px;
+}
+:root[data-theme='dark'] [data-game='vampire'] .frame.frame-bar::before,
+:root:not([data-theme]) [data-game='vampire'] .frame.frame-bar::before {
+  inset: 0;
+  mask-size: 24px;
+  -webkit-mask-size: 24px;
+}
+
 /* Hunter, The city: flyers taped up on a wall at night. A dark board, wet
    at the edges, lit along its top by the streetlamp; the tape and the torn
    corners (below) do the rest. */
@@ -274,12 +308,14 @@
   game keeps its fonts and dice.
 */
 [data-skin='vampire-dark'] {
+  --on-accent: #fff;
   --ink: #0d0a0b;
   --color-bone: #e7e1d8;
   --accent: #c81e2b;
   --accent-deep: #7f1d1d;
 }
 [data-skin='vampire-light'] {
+  --on-accent: #fff;
   --ink: #0d0717;
   --color-bone: #e7e1d8;
   --accent: #e11d48;
@@ -288,22 +324,26 @@
 [data-skin='werewolf-dark'] {
   --ink: #0a110e;
   --color-bone: #e3e9df;
-  --accent: #e0562e;
+  --accent: #7fb894;
+  --on-accent: #0a110e;
   --accent-deep: #1d3a2a;
 }
 [data-skin='werewolf-light'] {
   --ink: #16110c;
   --color-bone: #efe5d3;
-  --accent: #ef8a3c;
+  --accent: #7fb894;
+  --on-accent: #0a110e;
   --accent-deep: #4d2f17;
 }
 [data-skin='hunter-dark'] {
+  --on-accent: #fff;
   --ink: #120d09;
   --color-bone: #f1e6d2;
   --accent: #f08a24;
   --accent-deep: #4a2a12;
 }
 [data-skin='hunter-light'] {
+  --on-accent: #fff;
   --ink: #0d1117;
   --color-bone: #e7e2d7;
   --accent: #f2b23a;
@@ -460,23 +500,11 @@
 
 /* ------------------------------------------------------------ character cards */
 
-/* Vampire cards carry both looks; the theme picks one. */
-.vtm-neon { display: none; }
-:root[data-theme='light'] .vtm-neon { display: block; }
-:root[data-theme='light'] .vtm-masq { display: none; }
-
-/* Masquerade: a pointed (lancet) arch, stretched to the window's box. */
-.gothic-arch {
-  --arch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100V36C0 16 26 5 50 0C74 5 100 16 100 36V100Z'/%3E%3C/svg%3E");
-  mask: var(--arch) center / 100% 100% no-repeat;
-  -webkit-mask: var(--arch) center / 100% 100% no-repeat;
-}
-
-/* Masquerade card: the card's own top follows a pointed arch. */
-.gothic-arch-outer {
-  --arch-outer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 500' preserveAspectRatio='none'%3E%3Cpath d='M0 500V200C0 95 120 30 200 3C280 30 400 95 400 200V500Z'/%3E%3C/svg%3E");
-  mask: var(--arch-outer) center / 100% 100% no-repeat;
-  -webkit-mask: var(--arch-outer) center / 100% 100% no-repeat;
+/* A character's hero and the roster list are the same in every game; the
+   Cell's keep the manila edge of its old case files. Important, as
+   Hunter's solid panels set their own border above. */
+[data-game='hunter'] .character-card {
+  border-color: rgb(179 141 85 / 0.5) !important;
 }
 
 /* Settings → Simple frames: plain hairline borders instead of each theme's

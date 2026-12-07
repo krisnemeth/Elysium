@@ -84,7 +84,7 @@ export default function ThemePicker({ game }: { game: Game }) {
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className='group flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-bone/60 transition-colors duration-300 hover:bg-bone/[0.04] hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+        className='group flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm text-bone/60 desk:py-3 transition-colors duration-300 hover:bg-bone/[0.04] hover:text-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
       >
         <MdOutlinePalette aria-hidden className='size-5 transition-[scale] duration-300 ease-(--ease-spring) group-hover:scale-110' />
         <span className='grow text-left'>Themes</span>
@@ -93,7 +93,7 @@ export default function ThemePicker({ game }: { game: Game }) {
       <IslandSection open={open} id={id}>
         <div className='flex flex-col gap-2 px-2 pt-1 pb-2'>
           <ThemeTiles game={game} compact />
-          <Link href={gamePath(game, '/settings')} className='px-1 text-xs text-bone/50 underline-offset-2 hover:text-bone hover:underline'>
+          <Link href='/vault/settings' className='px-1 text-xs text-bone/50 underline-offset-2 hover:text-bone hover:underline'>
             Simple frames in Settings
           </Link>
         </div>

@@ -59,36 +59,9 @@
 .lc-glow-h { --glow: var(--lc-hunter); }
 
 /* Buttons */
-.lc-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 3rem;
-  padding: 0 1.6rem;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  transition: transform 0.4s var(--lc-ease), background-color 0.3s, border-color 0.3s, box-shadow 0.4s;
-}
-.lc-btn:focus-visible {
-  outline: 2px solid var(--lc-bone);
-  outline-offset: 4px;
-}
-.lc-btn:active { transform: scale(0.98); }
-.lc-btn-ghost {
-  border: 1px solid rgb(236 232 225 / 0.34);
-  color: var(--lc-bone);
-  background: rgb(10 8 9 / 0.35);
-  backdrop-filter: blur(10px);
-}
-@media (hover: hover) {
-  .lc-btn-ghost:hover { border-color: rgb(236 232 225 / 0.75); background: rgb(236 232 225 / 0.07); }
-}
 
 /* The picker hint: hovering a side of the stage brightens the logo on that side. */
+.lc-pick-logo:is([data-slot='-1'], [data-slot='1']):hover,
 .lc-cover-stage:has(.lc-half-prev:hover) .lc-picker [data-slot='-1'],
 .lc-cover-stage:has(.lc-half-next:hover) .lc-picker [data-slot='1'] { opacity: 0.95; }
 
@@ -132,31 +105,7 @@
 /* Sideways trackpad swipes turn the cover, not the browser's history. */
 html:has(.lc-cover-stage) { overscroll-behavior-x: none; }
 
-/* The cover buttons take the navbar CTA's corners (rounded-lg). */
-.lc-btn-cover { border-radius: 0.5rem; }
 
-/* The calls to action: ghost buttons lit by the chosen scene
-   (--lc-scene-glow, set on <html> by CoverPicker.tsx), and the navbar's
-   while the cover is showing (data-lc-cover; SiteIsland marks its button
-   data-site-cta), so all three match. */
-.lc-btn-glow,
-html[data-lc-cover] .lc [data-site-cta] {
-  border: 1px solid color-mix(in oklab, var(--lc-scene-glow) 55%, transparent);
-  color: var(--lc-bone);
-  background: rgb(10 8 9 / 0.35);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 0 1.75rem -0.4rem var(--lc-scene-glow), inset 0 0 1.25rem -0.75rem var(--lc-scene-glow);
-  transition: transform 0.4s var(--lc-ease), background-color 0.3s, border-color 0.9s, box-shadow 0.9s;
-}
-@media (hover: hover) {
-  .lc-btn-glow:hover,
-  html[data-lc-cover] .lc [data-site-cta]:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in oklab, var(--lc-scene-glow) 85%, transparent);
-    background: color-mix(in oklab, var(--lc-scene-glow) 10%, rgb(10 8 9 / 0.35));
-    box-shadow: 0 0 2.5rem -0.3rem var(--lc-scene-glow), inset 0 0 1.25rem -0.5rem var(--lc-scene-glow);
-  }
-}
 
 /* Film grain over the whole stage, cheap: one tiled SVG noise. */
 .lc-grain::after {
@@ -170,9 +119,7 @@ html[data-lc-cover] .lc [data-site-cta] {
 }
 
 /* ------------------------------------------------------------------ */
-/* The cover (CoverPicker.tsx, Tailwind + the global                  */
-/* ankh-wake / portrait-recede / cover-fade scroll animations, as on    */
-/* /vampire)                                                            */
+/* The cover (CoverPicker.tsx, Tailwind).                              */
 /* ------------------------------------------------------------------ */
 
 /* The character picker (CoverPicker.tsx). --pick-dir is the way the logo row
@@ -207,8 +154,40 @@ html[data-lc-cover] .lc [data-site-cta] {
 @keyframes lc-pick-in {
   from { opacity: 0; transform: translateX(calc(var(--pick-dir) * -1 * var(--shift))) scale(var(--pick-scale-in)); filter: blur(var(--pick-blur)); }
 }
+/* Dragging on touch screens (CoverPicker.tsx): the layers follow the finger.
+   The stage carries the drag's progress (--drag-p, -1 to 1; --drag-a its size,
+   --drag-s its sign): the current layers move the way of the finger, sinking
+   and blurring as they fade; the next ones come in from the other side, as
+   the turn's own animation would at the same point. Letting go glides the
+   rest of the way, or back if it wasn't far or fast enough; the turn it
+   hands over to doesn't animate again (.lc-glided). */
+.lc-cover-stage { --drag-p: 0; --drag-a: 0; --drag-s: 1; }
+.lc-drag-from,
+.lc-drag-to { --shift: var(--pick-shift); will-change: transform, opacity, filter; }
+.lc-pick-mark > .lc-drag-from,
+.lc-pick-mark > .lc-drag-to { --shift: var(--pick-mark-shift); }
+.lc-pick-scene > .lc-drag-from,
+.lc-pick-scene > .lc-drag-to { --shift: 4%; }
+.lc-drag-from {
+  opacity: calc(1 - var(--drag-a));
+  transform: translateX(calc(var(--drag-p) * var(--shift))) scale(calc(1 + (var(--pick-scale-out) - 1) * var(--drag-a)));
+  filter: blur(calc(var(--pick-blur) * var(--drag-a)));
+}
+.lc-drag-to {
+  opacity: var(--drag-a);
+  transform: translateX(calc((var(--drag-p) - var(--drag-s)) * var(--shift))) scale(calc(var(--pick-scale-in) + (1 - var(--pick-scale-in)) * var(--drag-a)));
+  filter: blur(calc(var(--pick-blur) * (1 - var(--drag-a))));
+}
+.lc-fade-from { opacity: calc(1 - var(--drag-a)); }
+.lc-fade-to { opacity: var(--drag-a); }
+.lc-dragging :is(.lc-drag-from, .lc-drag-to, .lc-fade-from, .lc-fade-to, .lc-pick-logo) { transition: none; }
+.lc-glided * { transition: none !important; }
 /* The logos share the clock (their transition is set in CoverPicker.tsx). */
 .lc-pick-logo {
+  /* --s the slot, --d its distance from the middle; --ld that distance mid-drag. */
+  translate: calc(-50% + (var(--s) + var(--drag-p, 0)) * var(--logo-gap)) -50%;
+  scale: calc(1 - 0.38 * min(var(--ld, var(--d)), 1));
+  opacity: calc(1 - 0.55 * min(var(--ld, var(--d)), 1) - 0.45 * max(0, var(--ld, var(--d)) - 1));
   transition-property: translate, scale, opacity;
   transition-duration: var(--pick-dur);
   transition-timing-function: var(--pick-ease);
@@ -336,9 +315,6 @@ html[data-lc-cover] .lc [data-site-cta] {
 /* Motion                                                              */
 /* ------------------------------------------------------------------ */
 
-@media (max-width: 40rem) {
-  .lc-btn { min-height: 2.9rem; padding: 0 1.15rem; font-size: 0.82rem; }
-}
 
 /* ------------------------------------------------------------------ */
 /* The screens (Screens.tsx, GamesSection.tsx): every section one    */
@@ -513,23 +489,6 @@ html[data-lc-game='hunter'] [data-game='hunter'] { --here: 1; }
 }
 @media (hover: hover) {
   .lc-bx-room:hover .lc-bx-room-art { filter: none; scale: 1.06; }
-}
-
-/* Dice: three tables, the chosen game's lit. */
-.lc-bx-dice {
-  border-radius: 1rem;
-  border: 1px solid color-mix(in oklab, var(--lc-scene-glow, #c81e2b) calc(var(--here, 0) * 90%), rgb(236 232 225 / 0.1));
-  background:
-    radial-gradient(ellipse at 50% 38%, color-mix(in oklab, var(--lc-scene-tint, #991b1b) calc(var(--here, 0) * 35%), transparent), transparent 70%),
-    rgb(10 8 9 / 0.45);
-  backdrop-filter: blur(3px);
-  transition: border-color 0.6s, translate 0.7s var(--lc-ease);
-}
-@media (hover: hover) {
-  .lc-bx-dice:hover { translate: 0 -0.25rem; border-color: color-mix(in oklab, var(--lc-scene-glow, #c81e2b) 70%, transparent); }
-}
-@media (max-width: 48rem) {
-  .lc-bx-dice { min-height: 13rem; }
 }
 
 /* The last screen: the chosen character back at the edge of the light. */
