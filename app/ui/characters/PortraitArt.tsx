@@ -11,9 +11,9 @@ import SettingBackdrop from './SettingBackdrop';
   caller adds the fade.
 */
 const FIGURE = {
-  // The sheet: a banner on phones, a column beside the name from md up.
-  banner: { setting: 'top-[8%] h-[125%] md:top-[3%] md:h-[115%]', cutout: 'top-10 bottom-0 md:top-0' },
-  card: { setting: 'top-[7%] h-[122%]', cutout: 'top-4 bottom-0' },
+  // The sheet: a banner on phones (the figure's foot fades under the name), a column beside the name from md up, where the figure stands on the card's bottom edge so the picture never ends inside the card.
+  banner: { setting: 'top-[8%] h-[125%] md:top-[3%] md:bottom-0 md:h-auto', place: 'object-top md:object-bottom', cutout: 'top-10 bottom-0 md:top-0' },
+  card: { setting: 'top-[7%] h-[122%]', place: 'object-top', cutout: 'top-4 bottom-0' },
 };
 
 export default function PortraitArt({
@@ -44,7 +44,7 @@ export default function PortraitArt({
     return (
       <>
         <SettingBackdrop backdrop={backdrop} sizes={sizes} />
-        <div className={`absolute inset-x-0 ${figure.setting}`}>{image('object-contain object-top drop-shadow-[0_0_1.5rem_rgb(0_0_0/0.7)]')}</div>
+        <div className={`absolute inset-x-0 ${figure.setting}`}>{image(`object-contain ${figure.place} drop-shadow-[0_0_1.5rem_rgb(0_0_0/0.7)]`)}</div>
       </>
     );
   if (isCutout(src)) return <div className={`absolute inset-x-0 ${figure.cutout}`}>{image('object-cover object-top')}</div>;
