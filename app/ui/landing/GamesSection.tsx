@@ -9,16 +9,18 @@ import { at, BODY, Here } from './kit';
   covers the whole hero before the page scrolls on; how it arrives (its shape
   and the accent rim along its edge) is the hand-over in landing.css. One
   screen tall like the sections after it (Screens.tsx), the chosen cover's
-  game lit among the three. Each card has a character of its own (none of
-  them on the cover), a cut-out standing in their game's scene.
+  game lit among the three. Each card has a character from the figures
+  library, a different one on every visit (`faces`, picked by the page:
+  app/lib/random-figures.ts), cut out and standing in their game's scene.
 */
 
-const FACES: Record<Game, { src: string; width: number; height: number; scene: string }> = {
-  vampire: { src: '/art/vault/toreador.webp', width: 800, height: 1400, scene: '/art/city-night.webp' },
-  werewolf: { src: '/art/vault/garou-brawler.webp', width: 791, height: 1400, scene: '/art/ww-forest.webp' },
-  hunter: { src: '/art/vault/hunter-tablet.webp', width: 791, height: 1400, scene: '/locations/location-3.webp' },
+// Each card's scene; the characters come from the game's figures.
+const SCENES: Record<Game, string> = {
+  vampire: '/art/city-night.webp',
+  werewolf: '/art/ww-forest.webp',
+  hunter: '/locations/location-3.webp',
 };
-export default function GamesSection({ glow }: { glow: string }) {
+export default function GamesSection({ glow, faces }: { glow: string; faces: Record<Game, string> }) {
   return (
     <div style={{ '--accent': `var(--lc-scene-glow, ${glow})` } as React.CSSProperties} className='lc-handover relative z-40 -mt-[calc(200svh-100lvh)] [@media(hover:none)]:-mt-[calc(200svh-100lvh-4rem)]'>
       <div aria-hidden className='lc-handover-rim pointer-events-none absolute inset-0' />
@@ -40,12 +42,13 @@ export default function GamesSection({ glow }: { glow: string }) {
           <div className='lc-b-cards'>
             {GAMES_ORDER.map((g, i) => {
               const { Logo, title, modes } = GAMES[g];
-              const face = FACES[g];
               const tone = { vampire: 'lc-glow-v', werewolf: 'lc-glow-w', hunter: 'lc-glow-h' }[g];
               return (
                 <Link key={g} href={gamePath(g, '/characters')} data-game={g} aria-label={`Enter ${title}`} className={`lc-b-card lc-in lc-in-wipe ${tone}`} style={at(i + 3)}>
-                  <Image src={face.scene} alt='' fill sizes='(max-width: 1248px) 33vw, 400px' className='lc-b-card-scene' />
-                  <Image src={face.src} alt='' width={face.width} height={face.height} sizes='(max-width: 1248px) 40vw, 480px' className='lc-b-card-face' />
+                  <Image src={SCENES[g]} alt='' fill sizes='(max-width: 1248px) 33vw, 400px' className='lc-b-card-scene' />
+                  <span aria-hidden className='lc-b-card-face'>
+                    <Image src={faces[g]} alt='' fill sizes='(max-width: 1248px) 40vw, 480px' />
+                  </span>
                   <Here>Your game</Here>
                   <span className='lc-b-cap'>
                     <Logo aria-hidden className='text-[#ece8e1]' />

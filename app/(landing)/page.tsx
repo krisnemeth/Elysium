@@ -6,6 +6,7 @@ import CoverPicker from '@/app/ui/landing/CoverPicker';
 import GamesSection from '@/app/ui/landing/GamesSection';
 import Screens from '@/app/ui/landing/Screens';
 import { SECTIONS } from '@/app/ui/landing/sections';
+import { pickFigures } from '@/app/lib/random-figures';
 import { COVER_COOKIE, COVERS, coverIndex, pageColor } from '@/app/ui/landing/covers';
 
 /*
@@ -37,7 +38,7 @@ export default async function Landing({ searchParams }: PageProps<'/'>) {
       <main id='main'>
         <CoverPicker initial={initial} />
 
-        <GamesSection glow={COVERS[initial].glow} />
+        <GamesSection glow={COVERS[initial].glow} faces={pickFigures()} />
         <Screens initial={initial} />
       </main>
     </>

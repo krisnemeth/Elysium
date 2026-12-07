@@ -3,6 +3,7 @@ import { MdAdd } from 'react-icons/md';
 import CharacterRow from '@/app/ui/dashboard/CharacterRow';
 import NewLoresheet from '@/app/ui/loresheets/NewLoresheet';
 import { GAMES, GAMES_ORDER, gamePath } from '@/app/lib/games';
+import { pickFigures } from '@/app/lib/random-figures';
 import type { Character } from '@/app/lib/sample-characters';
 import GameCard from './GameCard';
 import OverviewShelves, { type LoresheetLink } from './OverviewShelves';
@@ -10,6 +11,7 @@ import OverviewShelves, { type LoresheetLink } from './OverviewShelves';
 // Everything in one place, sized to fit a desktop screen: each game with its characters, the drafts and loresheets.
 export default function OverviewPage({ name, characters, loresheets }: { name?: string; characters: Character[]; loresheets: LoresheetLink[] }) {
   const drafts = characters.filter((c) => c.status === 'draft');
+  const faces = pickFigures();
 
   return (
     <div className='page-in flex flex-col gap-4 desk:h-[calc(100svh-2rem)] desk:min-h-[36rem]'>
@@ -32,7 +34,7 @@ export default function OverviewPage({ name, characters, loresheets }: { name?: 
           const { noun } = GAMES[g];
           const list = characters.filter((c) => c.game === g);
           return (
-            <GameCard key={g} game={g} count={list.length}>
+            <GameCard key={g} game={g} count={list.length} figure={faces[g]}>
               {list.length > 0 ? (
                 <ul className='flex max-h-[min(16rem,30svh)] flex-col overflow-y-auto'>
                   {list.map((c) => (
