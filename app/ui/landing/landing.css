@@ -421,14 +421,15 @@ html[data-lc-game='hunter'] [data-game='hunter'] { --here: 1; }
 .lc-screen .lc-b-card .lc-b-card-scene { filter: grayscale(calc(0.8 - var(--here, 0) * 0.5)) brightness(calc(0.3 + var(--here, 0) * 0.15)) blur(2px); scale: 1.08; }
 .lc-screen .lc-b-card .lc-b-card-face {
   position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: auto;
+  inset: auto 0 0;
   height: 96%;
-  max-width: none;
-  object-fit: contain;
-  translate: -50% 0;
   transform-origin: 50% 100%;
+  transition: scale 1.6s var(--lc-ease);
+}
+/* Figures differ in width: each stands on the card's foot at the box's full height, centred. */
+.lc-screen .lc-b-card .lc-b-card-face img {
+  object-fit: contain;
+  object-position: 50% 100%;
   mask-image: linear-gradient(to bottom, #000 70%, transparent 96%);
 }
 @media (hover: hover) {
