@@ -22,6 +22,13 @@ const INKS = [
   { label: 'Cold', value: '#090c10' },
 ];
 const FRAMES = ['none', 'hairline', 'corners'] as const;
+// Neutral ground's own colour: bone (none), or a house colour that belongs to no game.
+const HOUSE = [
+  { label: 'Bone', value: '#ece8e1' },
+  { label: 'Brass', value: '#c9a45c' },
+  { label: 'Candle', value: '#e8b86a' },
+  { label: 'Silver', value: '#a9b8c9' },
+];
 
 type Look = {
   image: string;
@@ -38,13 +45,20 @@ type Look = {
   rest: number;
   rowGray: number;
   glow: number;
+  tint: number;
+  wash: number;
+  logo: number;
+  sat: number;
+  house: string;
 };
 
-const CITY: Look = { image: BACKDROPS[1].value, ink: '#0b0b0c', frame: 'hairline', bright: 0.8, blur: 0, dim: 0.75, vignette: 0.5, grain: 0.6, panel: 0.72, border: 0.1, gray: 1, rest: 0.7, rowGray: 0.5, glow: 1 };
+const CITY: Look = { image: BACKDROPS[1].value, ink: '#0b0b0c', frame: 'hairline', bright: 0.8, blur: 0, dim: 0.75, vignette: 0.5, grain: 0.6, panel: 0.72, border: 0.1, gray: 1, rest: 0.7, rowGray: 0, glow: 1, tint: 0.5, wash: 1, logo: 0.75, sat: 0.75, house: HOUSE[2].value };
 const PRESETS: Record<string, Look> = {
   City: CITY,
   Ash: { ...CITY, image: 'none', grain: 0.25, vignette: 0.3, panel: 0.6 },
   Graves: { ...CITY, image: BACKDROPS[2].value, bright: 1, dim: 0.6 },
+  // The look before colour came in: greyscale, a game's colour only under the pointer.
+  Grey: { ...CITY, rowGray: 0.5, tint: 0, wash: 0, logo: 0, sat: 0, house: HOUSE[0].value },
 };
 
 const SLIDERS: { key: keyof Look; label: string; min: number; max: number; step: number; css: string; unit?: string }[] = [
@@ -59,6 +73,10 @@ const SLIDERS: { key: keyof Look; label: string; min: number; max: number; step:
   { key: 'rest', label: 'Game art: strength at rest', min: 0.2, max: 1, step: 0.05, css: '--n-rest' },
   { key: 'rowGray', label: 'Portraits in lists: grey at rest', min: 0, max: 1, step: 0.05, css: '--n-row-gray' },
   { key: 'glow', label: 'Game colour glow', min: 0, max: 2, step: 0.05, css: '--n-glow' },
+  { key: 'tint', label: 'Marks and icons: colour at rest', min: 0, max: 1, step: 0.05, css: '--n-tint' },
+  { key: 'wash', label: 'Game cards: colour wash', min: 0, max: 1, step: 0.05, css: '--n-wash' },
+  { key: 'logo', label: 'Game logos: colour at rest', min: 0, max: 1, step: 0.05, css: '--n-logo' },
+  { key: 'sat', label: 'Backdrop colour', min: 0, max: 1, step: 0.05, css: '--n-sat' },
 ];
 
 const VIEWS = [
@@ -84,11 +102,14 @@ export default function NeutralLab({ view }: { view: string }) {
   const [look, setLook] = useState<Look>(CITY);
   const [open, setOpen] = useState(true);
   const [copied, setCopied] = useState(false);
+  // Nothing is saved until the stored look has loaded, or the defaults would overwrite it (dev runs effects twice).
+  const [ready, setReady] = useState(false);
 
   // Read after mounting, as the server can't see localStorage.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLook(load());
+    setReady(true);
   }, []);
 
   useEffect(() => {
@@ -97,9 +118,10 @@ export default function NeutralLab({ view }: { view: string }) {
     ground.style.setProperty('--n-image', look.image);
     ground.style.setProperty('--n-ink', look.ink);
     ground.dataset.nFrame = look.frame;
+    ground.style.setProperty('--n-accent', look.house);
     for (const s of SLIDERS) ground.style.setProperty(s.css, `${look[s.key]}${s.unit ?? ''}`);
-    localStorage.setItem(KEY, JSON.stringify(look));
-  }, [look, view]);
+    if (ready) localStorage.setItem(KEY, JSON.stringify(look));
+  }, [look, view, ready]);
 
   useEffect(() => {
     const stop = (e: Event) => {
@@ -161,6 +183,17 @@ export default function NeutralLab({ view }: { view: string }) {
             <span className={label}>Panel edges</span>
             <div className='mt-1 flex gap-1'>
               {FRAMES.map((f) => <button key={f} type='button' aria-pressed={look.frame === f} onClick={() => set('frame', f)} className={`capitalize ${chip(look.frame === f)}`}>{f}</button>)}
+            </div>
+          </div>
+          <div>
+            <span className={label}>House colour (buttons, focus)</span>
+            <div className='mt-1 flex flex-wrap gap-1'>
+              {HOUSE.map((h) => (
+                <button key={h.value} type='button' aria-pressed={look.house === h.value} onClick={() => set('house', h.value)} className={`flex items-center gap-1.5 ${chip(look.house === h.value)}`}>
+                  <span aria-hidden className='size-2.5 rounded-full' style={{ background: h.value }} />
+                  {h.label}
+                </button>
+              ))}
             </div>
           </div>
           {SLIDERS.map((s) => (

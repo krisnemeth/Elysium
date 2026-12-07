@@ -1,7 +1,8 @@
 /*
-  Neutral ground: the pages where all three games meet. Black, bone and greyscale;
-  a game's colour shows only on the one thing under the pointer, or under the finger
-  while it's pressed. Elements name their game with data-tint.
+  Neutral ground: the pages where all three games meet. Black, bone and candle, on
+  the city at night; each game brings its own colour onto its own things (marks,
+  logos, a wash on its card), and the one under the pointer or finger lights up
+  fully. Elements name their game with data-tint.
   The --n-* values are the look; /lab/neutral changes them live to try others.
 */
 [data-tint='vampire'] { --tint: #c81e2b; }
@@ -20,12 +21,19 @@
   --n-border: 0.1;
   --n-gray: 1;
   --n-rest: 0.7;
-  --n-row-gray: 0.5;
+  --n-row-gray: 0;
   --n-glow: 1;
+  /* Colour at rest (0 would be only under the pointer): the games' marks and icons, a wash of each game's colour on its card, its logo, and the backdrop's own colour. */
+  --n-tint: 0.5;
+  --n-wash: 1;
+  --n-logo: 0.75;
+  --n-sat: 0.75;
+  /* Neutral ground's own colour (buttons, focus, the active item): candle, a colour that belongs to none of the games. */
+  --n-accent: #e8b86a;
 
   --ink: var(--n-ink);
   --color-bone: #ece8e1;
-  --accent: #ece8e1;
+  --accent: var(--n-accent);
   --on-accent: #0b0b0c;
   --accent-deep: #2b2b30;
   --page-bg: var(--n-ink);
@@ -40,7 +48,7 @@
 /* Pages with their own shell (login, signup) sit on the same ground. */
 [data-neutral] [data-game='wod'] {
   --ink: var(--n-ink);
-  --accent: #ece8e1;
+  --accent: var(--n-accent);
   --on-accent: #0b0b0c;
   background: transparent;
 }
@@ -50,7 +58,7 @@
 .n-back > * { position: absolute; inset: 0; }
 .n-back-image {
   background: var(--n-image) center / cover no-repeat;
-  filter: grayscale(1) brightness(var(--n-bright)) blur(var(--n-blur));
+  filter: grayscale(calc(1 - var(--n-sat))) brightness(var(--n-bright)) blur(var(--n-blur));
 }
 .n-back-shade {
   background:
@@ -81,11 +89,17 @@
 }
 
 /* ---- one game's colour at a time ---- */
-[data-neutral] [data-tint] { --lit: 0; }
+/* --lit: under the pointer or finger; --on: the colour a mark shows, at least --n-tint at rest. */
+[data-neutral] [data-tint] { --lit: 0; --on: max(var(--lit), var(--n-tint)); }
 [data-neutral] [data-tint]:active,
 [data-neutral] [data-tint]:focus-visible { --lit: 1; }
 @media (hover: hover) {
   [data-neutral] [data-tint]:hover { --lit: 1; }
+}
+
+/* A game's card: its colour rising from the foot, brighter under the pointer. */
+[data-neutral] .n-wash {
+  background-image: radial-gradient(120% 90% at 30% 130%, color-mix(in oklab, var(--tint) calc(min(1, var(--n-wash) + var(--lit) * 0.3) * 55%), transparent), transparent 75%);
 }
 
 [data-neutral] .panel[data-tint] {
@@ -105,11 +119,11 @@
 }
 /* Marks are SVGs (Vampire) or masks painted in currentColor (Werewolf, Hunter). */
 [data-neutral] a[data-tint] :is(svg, [data-mark]) {
-  color: color-mix(in oklab, var(--tint) calc(var(--lit) * 100%), rgb(236 232 225 / 0.45));
+  color: color-mix(in oklab, var(--tint) calc(var(--on) * 100%), rgb(236 232 225 / 0.45));
   transition: color 0.4s;
 }
 [data-neutral] section[data-tint] > div > a svg {
-  color: color-mix(in oklab, var(--tint) calc(var(--lit) * 100%), var(--color-bone));
+  color: color-mix(in oklab, var(--tint) calc(max(var(--lit), var(--n-logo)) * 100%), var(--color-bone));
   transition: color 0.4s;
 }
 [data-neutral] a[data-tint]:not(.panel) {

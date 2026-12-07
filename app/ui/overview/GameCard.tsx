@@ -15,7 +15,7 @@ export default function GameCard({ game, count, children }: { game: Game; count:
   const { Logo, title, figure, noun } = GAMES[game];
   return (
     <section aria-label={title} data-tint={game} className={`overflow-hidden ${panel}`}>
-      <div className='relative isolate flex h-32 flex-col justify-between overflow-hidden p-4'>
+      <div className='n-wash relative isolate flex h-32 flex-col justify-between overflow-hidden p-4'>
         <Image
           src={figure.src}
           alt=''
