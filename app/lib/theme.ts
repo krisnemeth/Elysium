@@ -5,7 +5,7 @@ export const THEME_STORAGE_KEY = 'elysium-theme';
 // The public pages (landing, accounts), neutral ground and the chronicle table are dark only (the
 // table has its own skins); the saved theme applies everywhere else inside the
 // app. Keep in step with app/ui/ForceDark.tsx.
-export const DARK_ONLY_PATHS = '^/$|^/vault/chronicles/[^/]+/?$|^/(login|signup|auth)(/|$)|^/vault(/(new|settings|friends))?/?$|^/vault/loresheets(/|$)|^/lab(/|$)';
+export const DARK_ONLY_PATHS = '^/$|^/changelog/?$|^/vault/chronicles/[^/]+/?$|^/(login|signup|auth)(/|$)|^/vault(/(new|settings|friends))?/?$|^/vault/loresheets(/|$)|^/lab(/|$)';
 
 
 /*

@@ -13,12 +13,15 @@ export default function Footer() {
           <Elysium1 aria-hidden className='h-auto w-28 text-bone/80' />
           <p className='mt-4 max-w-[30ch]'>A character vault for the World of Darkness.</p>
         </div>
-        <nav aria-label='Games' className='flex flex-col gap-2 md:col-span-3'>
+        <nav aria-label='Elysium' className='flex flex-col gap-2 md:col-span-3'>
           {GAMES_ORDER.map((g) => (
             <Link key={g} href={gamePath(g, '/characters')} className='no-underline transition-colors hover:text-bone'>
               {GAMES[g].title}
             </Link>
           ))}
+          <Link href='/changelog' className='mt-3 no-underline transition-colors hover:text-bone'>
+            Changelog
+          </Link>
         </nav>
         <div className='flex gap-4 text-xs md:col-span-5'>
           <Image src={DARK_PACK_LOGO.src} width={DARK_PACK_LOGO.width} height={DARK_PACK_LOGO.height} alt={DARK_PACK_LOGO.alt} className='size-14 shrink-0' />
