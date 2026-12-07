@@ -182,6 +182,8 @@ function D10Mesh({
   const mesh = useRef<THREE.Mesh>(null);
   const blob = useRef<THREE.Mesh>(null);
   const blobMaterial = useMemo(() => new THREE.MeshBasicMaterial({ map: contactBlob(), transparent: true, depthWrite: false }), []);
+  // Materials are per die; the textures they point at are module-cached and shared, so only the materials go when the die does.
+  useEffect(() => () => blobMaterial.dispose(), [blobMaterial]);
   const texture = useAtlas(game, die.kind);
   const { geometry } = d10();
   const invalidate = useThree((s) => s.invalidate);
@@ -203,6 +205,7 @@ function D10Mesh({
       }),
     [],
   );
+  useEffect(() => () => material.dispose(), [material]);
   useEffect(() => {
     material.map = texture;
     material.emissiveMap = texture;

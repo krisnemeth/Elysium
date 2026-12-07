@@ -148,6 +148,21 @@ export function usePortraitSource({
   const [library, setLibrary] = useState(false);
   const [cropping, setCropping] = useState<{ bitmap: ImageBitmap; url: string; revoke: boolean } | null>(null);
 
+  // If the component goes away with the cropper open, free its image too.
+  const open = useRef(cropping);
+  useEffect(() => {
+    open.current = cropping;
+  }, [cropping]);
+  useEffect(
+    () => () => {
+      const c = open.current;
+      if (!c) return;
+      if (c.revoke) URL.revokeObjectURL(c.url);
+      c.bitmap.close();
+    },
+    [],
+  );
+
   const chooseFile = async (file: File | undefined) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) return onError('That file isn’t an image.');
